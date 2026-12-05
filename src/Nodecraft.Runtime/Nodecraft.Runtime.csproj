@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <Description>Nodecraft's runtime, shared by the desktop app and the web server: workflow and run storage, engine, scheduler, plugins, credentials and webhooks.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Nodecraft.Engine\Nodecraft.Engine.csproj" />
+    <ProjectReference Include="..\Nodecraft.Workflows\Nodecraft.Workflows.csproj" />
+    <ProjectReference Include="..\Nodecraft.Nodes.Core\Nodecraft.Nodes.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nodecraft.Runtime.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The plugin editor's language service: live errors, completion and hover for single-file plugins. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Features" />
+  </ItemGroup>
+
+  <!--
+    Single-file plugins are compiled against the app's own Nodecraft SDK, so the node source generator ships
+    next to the app in plugin-sdk/. Added as content in a target (the generator's path is only known at build
+    time), which also carries it into projects that reference this one: the desktop app and the tests.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Nodecraft.Abstractions.Generators\Nodecraft.Abstractions.Generators.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <Target Name="IncludePluginSdk" BeforeTargets="AssignTargetPaths">
+    <MSBuild Projects="..\Nodecraft.Abstractions.Generators\Nodecraft.Abstractions.Generators.csproj" Targets="GetTargetPath"
+             RemoveProperties="RuntimeIdentifier;SelfContained">
+      <Output TaskParameter="TargetOutputs" ItemName="_NodecraftGenerator" />
+    </MSBuild>
+    <ItemGroup>
+      <Content Include="@(_NodecraftGenerator)" Link="plugin-sdk\%(Filename)%(Extension)"
+               CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+</Project>

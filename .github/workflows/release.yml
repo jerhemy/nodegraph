@@ -1,0 +1,104 @@
+# Tests on Windows, Linux and macOS, then attaches the desktop app for each OS and CPU, and the web server, to a GitHub Release.
+# Release by pushing a tag:  git tag v0.2.0; git push origin v0.2.0
+# Tags with a hyphen (v0.2.0-beta.1) become pre-releases.
+#
+# Each download is a folder with the app in it. It's framework-dependent: it needs the .NET 10 SDK on the machine,
+# which Nodecraft needs anyway to compile plugins.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      # The plugin tests load the real plugins from the plugin repository.
+      - uses: actions/checkout@v4
+        with:
+          repository: jerhemy/nodecraft-plugins
+          path: nodecraft-plugins
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Test
+        run: dotnet test Nodecraft.slnx -c Release
+        env:
+          NODECRAFT_PLUGINS_REPO: ${{ github.workspace }}/nodecraft-plugins
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Version from tag
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      # One folder per OS and CPU. Windows gets a .zip; Linux and macOS get a .tar.gz, which keeps the app's executable bit.
+      - name: Publish
+        run: |
+          for rid in win-x64 win-arm64 linux-x64 linux-arm64 osx-x64 osx-arm64; do
+            out="out/Nodecraft-$VERSION-$rid"
+            dotnet publish src/Nodecraft.Desktop -c Release -r "$rid" --self-contained false -p:Version="$VERSION" -o "$out"
+            if [[ $rid == win-* ]]; then
+              (cd out && zip -qr "../Nodecraft-$VERSION-$rid.zip" "Nodecraft-$VERSION-$rid")
+            else
+              tar -czf "Nodecraft-$VERSION-$rid.tar.gz" -C out "Nodecraft-$VERSION-$rid"
+            fi
+          done
+
+      - name: Build the web editor
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      # The web server: one framework-dependent folder for every OS, with the editor in wwwroot/ and the plugins that
+      # ship with Nodecraft. Run it from its folder (data/ is created there) or set Nodecraft__DataPath.
+      - name: Publish the web server
+        run: |
+          out="out/Nodecraft.Server-$VERSION"
+          dotnet publish src/Nodecraft.Server -c Release -p:Version="$VERSION" -o "$out"
+          cp -r web/dist "$out/wwwroot"
+          mkdir -p "$out/plugins"
+          cp plugins/*.cs "$out/plugins/"
+          (cd out && zip -qr "../Nodecraft.Server-$VERSION.zip" "Nodecraft.Server-$VERSION")
+          tar -czf "Nodecraft.Server-$VERSION.tar.gz" -C out "Nodecraft.Server-$VERSION"
+
+      - name: Checksums
+        run: sha256sum Nodecraft-*.zip Nodecraft-*.tar.gz Nodecraft.Server-*.zip Nodecraft.Server-*.tar.gz > SHA256SUMS
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            Nodecraft-*.zip
+            Nodecraft-*.tar.gz
+            Nodecraft.Server-*.zip
+            Nodecraft.Server-*.tar.gz
+            SHA256SUMS
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

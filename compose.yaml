@@ -1,0 +1,35 @@
+# Nodecraft Server in Docker: the web editor, REST API and webhooks on http://localhost:5180.
+#
+#   docker compose up -d --build      start (builds the image the first time)
+#   docker compose logs -f            follow the log
+#   docker compose down               stop (the volumes keep your data)
+#
+# Nodecraft has no sign-in, and anyone who can open it can run workflows and write plugins (code that runs in the
+# container). So it's published on this computer only. To reach it from other machines on a network you trust,
+# set NODECRAFT_BIND=0.0.0.0 (e.g. in a .env file next to this one).
+
+services:
+  nodecraft:
+    build:
+      context: .
+      args:
+        VERSION: ${NODECRAFT_VERSION:-0.1.0}
+    image: nodecraft-server:${NODECRAFT_VERSION:-0.1.0}
+    container_name: nodecraft
+    restart: unless-stopped
+    ports:
+      - "${NODECRAFT_BIND:-127.0.0.1}:${NODECRAFT_PORT:-5180}:5180"
+    environment:
+      # Schedules without their own timezone, and log times, use this.
+      TZ: ${TZ:-UTC}
+    volumes:
+      # Workflows, runs, credentials (data/keys decrypts them: back it up with data/credentials), plugin builds.
+      - nodecraft-data:/data
+      # Plugins. To edit them on this computer (in your IDE, or with git), mount a folder instead, e.g.
+      #   - ./plugins:/plugins
+      # On Linux the folder must be writable by the container's user (uid 1654).
+      - nodecraft-plugins:/plugins
+
+volumes:
+  nodecraft-data:
+  nodecraft-plugins:

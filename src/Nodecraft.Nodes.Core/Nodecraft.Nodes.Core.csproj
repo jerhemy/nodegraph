@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Built-in Nodecraft nodes: triggers, flow control, item shaping, HTTP and text.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Nodecraft.Abstractions\Nodecraft.Abstractions.csproj" />
+    <ProjectReference Include="..\Nodecraft.Abstractions.Generators\Nodecraft.Abstractions.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

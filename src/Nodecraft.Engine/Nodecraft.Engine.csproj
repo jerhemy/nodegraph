@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Nodecraft execution engine: runs workflows, evaluates expressions, schedules triggers.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Cronos" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Nodecraft.Abstractions\Nodecraft.Abstractions.csproj" />
+    <ProjectReference Include="..\Nodecraft.Workflows\Nodecraft.Workflows.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nodecraft.Engine.Tests" />
+  </ItemGroup>
+
+</Project>

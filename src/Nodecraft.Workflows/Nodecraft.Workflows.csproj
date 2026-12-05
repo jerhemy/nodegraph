@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Nodecraft workflow definitions, node type registry and graph validation.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Nodecraft.Abstractions\Nodecraft.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

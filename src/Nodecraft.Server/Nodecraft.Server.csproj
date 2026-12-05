@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Nodecraft web server: the REST API and the browser-based editor (web/), on the shared Nodecraft runtime.</Description>
+    <!--
+      data/ and plugins/ are runtime folders (workflows, runs, credentials, plugin work copies), not project content.
+      Without this, the plugin work copies (data/plugin-builds/*/name.cs) would be compiled into the server, and
+      data JSON would be copied to the output.
+    -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);data/**;plugins/**;out/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Nodecraft itself (storage, engine, scheduler, plugins, credentials, webhooks), shared with the desktop app. -->
+    <ProjectReference Include="..\Nodecraft.Runtime\Nodecraft.Runtime.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nodecraft.Server.Tests" />
+  </ItemGroup>
+
+</Project>

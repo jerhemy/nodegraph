@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Nodecraft.Abstractions</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Description>Nodecraft node SDK: contracts, attributes and the node source generator.</Description>
+    <!-- The SDK version single-file plugins declare with '#:package Nodecraft.Abstractions@x.y.z'. -->
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <!-- Ship the source generator inside this package so plugin authors reference a single package. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Nodecraft.Abstractions.Generators\Nodecraft.Abstractions.Generators.csproj"
+                      ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="..\Nodecraft.Abstractions.Generators\bin\$(Configuration)\netstandard2.0\Nodecraft.Abstractions.Generators.dll"
+          Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nodecraft.Abstractions.Tests" />
+  </ItemGroup>
+
+</Project>

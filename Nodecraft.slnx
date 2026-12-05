@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Nodecraft.Abstractions.Generators/Nodecraft.Abstractions.Generators.csproj" />
+    <Project Path="src/Nodecraft.Abstractions/Nodecraft.Abstractions.csproj" />
+    <Project Path="src/Nodecraft.Engine/Nodecraft.Engine.csproj" />
+    <Project Path="src/Nodecraft.Nodes.Core/Nodecraft.Nodes.Core.csproj" />
+    <Project Path="src/Nodecraft.Workflows/Nodecraft.Workflows.csproj" />
+    <Project Path="src/Nodecraft.Runtime/Nodecraft.Runtime.csproj" />
+  </Folder>
+  <Folder Name="/src/apps/">
+    <Project Path="src/Nodecraft.Desktop/Nodecraft.Desktop.csproj" />
+    <Project Path="src/Nodecraft.Server/Nodecraft.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Nodecraft.Abstractions.Generators.Tests/Nodecraft.Abstractions.Generators.Tests.csproj" />
+    <Project Path="tests/Nodecraft.Abstractions.Tests/Nodecraft.Abstractions.Tests.csproj" />
+    <Project Path="tests/Nodecraft.Desktop.Tests/Nodecraft.Desktop.Tests.csproj" />
+    <Project Path="tests/Nodecraft.Engine.Tests/Nodecraft.Engine.Tests.csproj" />
+    <Project Path="tests/Nodecraft.Runtime.Tests/Nodecraft.Runtime.Tests.csproj" />
+    <Project Path="tests/Nodecraft.Server.Tests/Nodecraft.Server.Tests.csproj" />
+  </Folder>
+</Solution>
