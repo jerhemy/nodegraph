@@ -90,6 +90,44 @@ public sealed class BundledPluginTests(RepositoryPluginsFixture nodecraft) : ICl
         Assert.Equal("""Which host is busiest? {"data":[{"ip":"10.0.0.1","hostname":"pi-a"}]}""", sent["messages"]![1]!["content"]!.GetValue<string>());
     }
 
+    [PluginsRepositoryFact]
+    public async Task Slack_post_as_me_takes_a_user_token_and_refuses_a_bot_token()
+    {
+        await PluginWait.LoadedAsync(nodecraft.Service, "slack");
+
+        var node = nodecraft.Service.NodeTypes().Single(t => t.Type == "slack.post-as-me");
+        Assert.Equal("Chat/Slack", node.Category);
+        var credentialType = nodecraft.Service.CredentialTypes().Single(t => t.Type == "slack.user");
+        Assert.Equal("userToken", Assert.Single(credentialType.Fields).Name);
+
+        // A bot token is caught before anything is sent to Slack.
+        var credential = (await nodecraft.Service.CreateCredentialAsync(new SaveCredentialRequest("Me", "slack.user", new()
+        {
+            ["userToken"] = "xoxb-not-a-user-token",
+        }))).Id;
+
+        var workflow = NodecraftFixture.Workflow($$$"""
+            {
+              "name": "Post as me",
+              "nodes": [
+                { "id": "t", "type": "core.manual-trigger", "name": "Start" },
+                { "id": "post", "type": "slack.post-as-me", "name": "Post",
+                  "inputs": { "channel": { "value": "C0123ABCDE" }, "text": { "value": "hi" } },
+                  "credentials": { "user": "{{{credential}}}" } }
+              ],
+              "connections": [
+                { "id": "c1", "from": { "node": "t", "port": "fired" }, "to": { "node": "post", "port": "trigger" } }
+              ]
+            }
+            """);
+
+        var run = await nodecraft.RunAsync(workflow);
+
+        var result = run.Nodes["post"];
+        Assert.Equal(NodeRunStatus.Failed, result.Status);
+        Assert.Contains("bot token (xoxb-", result.Error!.Message);
+    }
+
     private static async Task<FakeServer> StartFakeLlmAsync(RequestDelegate handler)
     {
         var builder = WebApplication.CreateSlimBuilder();
