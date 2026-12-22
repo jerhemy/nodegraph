@@ -577,6 +577,11 @@ internal sealed class FakeImapServer : FakeMailServer
                     var subject = criteria[++i];
                     result = result.Where(m => Header(m.Raw, "Subject").Contains(subject, StringComparison.OrdinalIgnoreCase));
                     break;
+                case "HEADER":
+                    var name = criteria[++i];
+                    var value = criteria[++i];
+                    result = result.Where(m => Header(m.Raw, name).Contains(value, StringComparison.OrdinalIgnoreCase));
+                    break;
                 case "SINCE" or "SENTSINCE" or "BEFORE" or "ON":
                     i++; // Dates aren't checked.
                     break;

@@ -317,9 +317,41 @@ public sealed class EmailPluginTests(RepositoryPluginsFixture nodecraft) : IClas
         var result = run.Nodes["n"];
         Assert.True(result.Status == NodeRunStatus.Succeeded, result.Error?.Message);
         var moved = Assert.Single(result.Outputs!["moved"]).Json!;
-        Assert.Equal([999L], moved["missing"]!.AsArray().Select(u => u!.GetValue<long>()));
+        Assert.Equal(["999"], moved["missing"]!.AsArray().Select(u => u!.GetValue<string>()));
         Assert.Empty(imap.Messages());
         Assert.Single(imap.Messages("Archive"));
+    }
+
+    [PluginsRepositoryFact]
+    public async Task Move_email_finds_a_moved_message_again_by_its_message_id()
+    {
+        await PluginWait.LoadedAsync(nodecraft.Service, "email");
+        await using var imap = new FakeImapServer();
+        imap.Folders["Cortex/Junk"] = [];
+        imap.Add(Plain("Weekly deals", "shop@example.com"), folder: "Cortex/Junk");
+        imap.Add(Invoice, folder: "Cortex/Junk");
+        var credential = await CredentialAsync("email.mailbox", imap.Port);
+
+        // Moving it back: its UID changed when it was moved, its Message-ID didn't.
+        var run = await nodecraft.RunAsync(NodecraftFixture.Workflow($$$"""
+            {
+              "name": "Back",
+              "nodes": [
+                { "id": "t", "type": "core.manual-trigger", "name": "Start" },
+                { "id": "n", "type": "email.move", "name": "Move", "parameters": { "security": "none" },
+                  "inputs": { "messageIds": { "value": ["<invoice-42@example.com>", "gone@example.com"] },
+                              "folder": { "value": "Cortex/Junk" }, "toFolder": { "value": "INBOX" } },
+                  "credentials": { "server": "{{{credential}}}" } }
+              ],
+              "connections": [ { "id": "c1", "from": { "node": "t", "port": "fired" }, "to": { "node": "n", "port": "trigger" } } ]
+            }
+            """));
+
+        var result = run.Nodes["n"];
+        Assert.True(result.Status == NodeRunStatus.Succeeded, result.Error?.Message);
+        Assert.Equal(["gone@example.com"], Assert.Single(result.Outputs!["moved"]).Json!["missing"]!.AsArray().Select(u => u!.GetValue<string>()));
+        Assert.Equal("Invoice 42", Subject(Assert.Single(imap.Messages()).Raw));
+        Assert.Equal("Weekly deals", Subject(Assert.Single(imap.Messages("Cortex/Junk")).Raw));
     }
 
     [PluginsRepositoryFact]
