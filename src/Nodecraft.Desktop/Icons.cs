@@ -19,7 +19,7 @@ public static partial class Icons
         ["file"] = "file-down", ["file-read"] = "file-up", ["braces"] = "braces", ["file-json"] = "file-json",
         ["list-filter"] = "list-filter", ["search"] = "scan-search", ["sort"] = "arrow-down-up", ["dedupe"] = "copy-minus",
         ["stop"] = "octagon-x", ["hash"] = "hash", ["bot"] = "bot", ["sparkles"] = "sparkles",
-        ["form"] = "text-cursor-input",
+        ["form"] = "text-cursor-input", ["output"] = "log-out",
     };
 
     /// <summary>The Lucide icon for a node type's icon name; a box when it has none or an unknown one.</summary>

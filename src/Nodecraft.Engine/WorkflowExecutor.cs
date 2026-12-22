@@ -40,7 +40,8 @@ public sealed class RunContext
     public Action<NodeRunRecord>? OnNodeUpdated { get; init; }
 }
 
-public sealed record RunOutcome(RunStatus Status, RunError? Error);
+/// <param name="Result">What the run's Workflow Output nodes returned; null when none ran or the run didn't succeed.</param>
+public sealed record RunOutcome(RunStatus Status, RunError? Error, JsonNode? Result = null);
 
 /// <summary>
 /// Runs one firing of a workflow (design §5.3): plans the subgraph reachable from the trigger, activates nodes
@@ -110,7 +111,7 @@ public sealed class WorkflowExecutor(
             return new RunOutcome(RunStatus.Cancelled, new RunError("The run was cancelled."));
         }
 
-        return failure is null ? new RunOutcome(RunStatus.Succeeded, null) : new RunOutcome(RunStatus.Failed, failure);
+        return failure is null ? new RunOutcome(RunStatus.Succeeded, null, state.Result()) : new RunOutcome(RunStatus.Failed, failure);
     }
 
     private void CompleteTrigger(RunState state, NodeRun trigger)
@@ -381,6 +382,11 @@ public sealed class WorkflowExecutor(
                 foreach (var (port, items) in outputs)
                 {
                     node.Outputs[port] = items;
+                }
+
+                if (node.Node.Type == WorkflowOutputs.OutputType)
+                {
+                    state.AddResult(node, descriptor.Outputs.Count > 0 && node.Outputs.TryGetValue(descriptor.Outputs[0].Name, out var returned) ? returned : []);
                 }
 
                 var emitted = descriptor.Outputs.Select(o => o.Name).Union(node.Outputs.Keys)
@@ -658,6 +664,30 @@ public sealed class WorkflowExecutor(
         public Dictionary<string, NodeRun> Nodes { get; } = new(StringComparer.Ordinal);
 
         public Dictionary<string, NodeRun> ByName { get; } = new(StringComparer.Ordinal);
+
+        private readonly Lock _resultLock = new();
+        private List<JsonNode?>? _result;
+        private bool _alwaysList;
+
+        /// <summary>Adds the items a Workflow Output node returned, in the order those nodes finish.</summary>
+        public void AddResult(NodeRun output, List<Item> items)
+        {
+            lock (_resultLock)
+            {
+                _result ??= [];
+                _result.AddRange(items.Select(i => i.Json));
+                _alwaysList |= WorkflowOutputs.AlwaysList(output.Node);
+            }
+        }
+
+        /// <summary>The run's result, or null when no Workflow Output node ran.</summary>
+        public JsonNode? Result()
+        {
+            lock (_resultLock)
+            {
+                return _result is null ? null : WorkflowOutputs.Shape(_result, _alwaysList);
+            }
+        }
 
         /// <summary>Marks <paramref name="finished"/> done and returns the downstream nodes that became ready.</summary>
         public IEnumerable<NodeRun> ReadyAfter(NodeRun finished)

@@ -82,10 +82,14 @@ public static class Webhooks
             return Results.Json(new { runId = started.RunId, error = run?.Error?.Message ?? "The run failed." }, statusCode: StatusCodes.Status500InternalServerError);
         }
 
-        return Results.Json(LastOutput(run));
+        // A workflow with a Workflow Output node returns what reached it; one without falls back to the output of the
+        // node that finished last.
+        return WorkflowOutputs.Declares(workflow)
+            ? run.Result is null ? Results.NoContent() : Results.Json(run.Result)
+            : Results.Json(LastOutput(run));
     }
 
-    // The response of a "when finished" webhook: the output of the node that finished last.
+    // The response of a "when finished" webhook without a Workflow Output node: the output of the node that finished last.
     private static JsonNode? LastOutput(RunRecord run)
     {
         var last = run.Nodes.Values

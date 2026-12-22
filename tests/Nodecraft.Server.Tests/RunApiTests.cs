@@ -83,8 +83,66 @@ public sealed class RunApiTests(ApiTests.Factory factory) : IClassFixture<ApiTes
     }
 
     [Fact]
+    public async Task Result_waits_for_the_run_and_returns_what_the_output_node_received()
+    {
+        var response = await _client.PostAsJsonAsync("/api/runs", new JsonObject { ["workflow"] = WithOutput(Workflow(active: false)) });
+        var runId = (await response.Content.ReadFromJsonAsync<JsonObject>())!["runId"]!.GetValue<string>();
+
+        var body = (await _client.GetFromJsonAsync<JsonObject>($"/api/runs/{runId}/result?wait=10"))!;
+
+        Assert.Equal(runId, body["runId"]!.GetValue<string>());
+        Assert.Equal("succeeded", body["status"]!.GetValue<string>());
+        Assert.Equal("""{"name":"Ada","greeting":"Hi Ada"}""", body["result"]!.ToJsonString());
+    }
+
+    [Fact]
+    public async Task Result_without_wait_reports_a_run_still_in_progress()
+    {
+        var workflow = WithOutput(Workflow(active: false));
+        workflow["nodes"]!.AsArray().Add(new JsonObject
+        {
+            ["id"] = "n_wait",
+            ["type"] = "flow.wait",
+            ["name"] = "Wait",
+            ["parameters"] = new JsonObject { ["durationMs"] = 2000 },
+        });
+        workflow["connections"]!.AsArray().Add(Link("c_wait", "n_trigger", "fired", "n_wait", "value"));
+        var response = await _client.PostAsJsonAsync("/api/runs", new JsonObject { ["workflow"] = workflow });
+        var runId = (await response.Content.ReadFromJsonAsync<JsonObject>())!["runId"]!.GetValue<string>();
+
+        var now = (await _client.GetFromJsonAsync<JsonObject>($"/api/runs/{runId}/result"))!;
+        Assert.Equal("running", now["status"]!.GetValue<string>());
+        Assert.Null(now["result"]);
+
+        var later = (await _client.GetFromJsonAsync<JsonObject>($"/api/runs/{runId}/result?wait=1"))!;
+        Assert.Equal("running", later["status"]!.GetValue<string>());
+
+        await _client.PostAsync($"/api/runs/{runId}/cancel", null);
+        var cancelled = (await _client.GetFromJsonAsync<JsonObject>($"/api/runs/{runId}/result?wait=10"))!;
+        Assert.Equal("cancelled", cancelled["status"]!.GetValue<string>());
+        Assert.NotNull(cancelled["error"]);
+    }
+
+    [Fact]
+    public async Task Webhooks_that_respond_when_finished_return_the_workflow_output()
+    {
+        var workflow = WithOutput(Workflow(active: true, trigger: "core.webhook"), alwaysList: true);
+        workflow["nodes"]![0]!["parameters"] = new JsonObject { ["path"] = "listed", ["method"] = "post", ["respond"] = "whenFinished" };
+        workflow["nodes"]![1]!["inputs"]!["value"] = new JsonObject { ["expression"] = "Hi {{ $json.body.name }}" };
+        var created = await (await _client.PostAsJsonAsync("/api/workflows", workflow)).Content.ReadFromJsonAsync<JsonObject>();
+        var id = created!["workflow"]!["id"]!.GetValue<string>();
+
+        var response = await _client.PostAsJsonAsync($"/hooks/{id}/listed", new JsonObject { ["name"] = "Grace" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = (await response.Content.ReadFromJsonAsync<JsonArray>())!;
+        Assert.Equal("Hi Grace", Assert.Single(body)!["greeting"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task Unknown_runs_are_not_found()
     {
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync("/api/runs/run_nope/result?wait=1")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync("/api/runs/run_nope")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync("/api/runs/..%2F..%2Fsecrets")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsync("/api/runs/run_nope/cancel", null)).StatusCode);
@@ -105,6 +163,27 @@ public sealed class RunApiTests(ApiTests.Factory factory) : IClassFixture<ApiTes
 
         throw new TimeoutException($"Run {runId} didn't finish.");
     }
+
+    // Adds a Workflow Output node after the Greet node.
+    private static JsonObject WithOutput(JsonObject workflow, bool alwaysList = false)
+    {
+        workflow["nodes"]!.AsArray().Add(new JsonObject
+        {
+            ["id"] = "n_out",
+            ["type"] = "core.output",
+            ["name"] = "Output",
+            ["parameters"] = new JsonObject { ["alwaysList"] = alwaysList },
+        });
+        workflow["connections"]!.AsArray().Add(Link("c_out", "n_set", "result", "n_out", "value"));
+        return workflow;
+    }
+
+    private static JsonObject Link(string id, string from, string fromPort, string to, string toPort) => new()
+    {
+        ["id"] = id,
+        ["from"] = new JsonObject { ["node"] = from, ["port"] = fromPort },
+        ["to"] = new JsonObject { ["node"] = to, ["port"] = toPort },
+    };
 
     private static JsonObject Workflow(bool active, string trigger = "core.manual-trigger") => new()
     {

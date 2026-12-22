@@ -130,6 +130,12 @@ public sealed record RunRecord
 
     public RunError? Error { get; init; }
 
+    /// <summary>
+    /// What the run returned: the items its Workflow Output nodes received (one item as itself, several as a list).
+    /// Null while it runs, when it didn't succeed, or when no Workflow Output node ran.
+    /// </summary>
+    public JsonNode? Result { get; init; }
+
     /// <summary>Validation problems that stopped the run before it started.</summary>
     public IReadOnlyList<ValidationIssue>? Issues { get; init; }
 

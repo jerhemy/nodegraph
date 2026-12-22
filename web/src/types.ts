@@ -221,6 +221,8 @@ export interface RunRecord {
   finishedAt?: string;
   durationMs?: number;
   error?: RunError;
+  /** What the run's Workflow Output nodes returned; absent while it runs, when it failed, or when none ran. */
+  result?: unknown;
   nodes: Record<string, NodeRunRecord>;
 }
 

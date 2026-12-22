@@ -1,6 +1,6 @@
 import {
   ArrowDownUp, Bot, Box, Braces, Clock, CopyMinus, FileDown, FileJson, FileUp, Filter, Globe, Hash, Hourglass, Layers, List,
-  ListFilter, Merge, OctagonX, Pencil, Play, ScanSearch, Scissors, Sparkles, Split, SquareTerminal, TextCursorInput, Type, Webhook,
+  ListFilter, LogOut, Merge, OctagonX, Pencil, Play, ScanSearch, Scissors, Sparkles, Split, SquareTerminal, TextCursorInput, Type, Webhook,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -32,6 +32,7 @@ const icons: Record<string, LucideIcon> = {
   bot: Bot,
   sparkles: Sparkles,
   form: TextCursorInput,
+  output: LogOut,
 };
 
 export function NodeIcon({ name, size = 16 }: { name?: string; size?: number }) {

@@ -320,6 +320,7 @@ public sealed class RunService(
                 {
                     Status = outcome.Status,
                     Error = outcome.Error,
+                    Result = outcome.Result,
                     FinishedAt = finished,
                     DurationMs = (finished - _current.StartedAt).TotalMilliseconds,
                 };

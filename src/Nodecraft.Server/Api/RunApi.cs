@@ -18,8 +18,20 @@ public sealed record SavedRunRequest(string? TriggerNodeId = null, JsonNode? Pay
 
 public sealed record RunStartedResponse(string RunId, IReadOnlyList<ValidationIssue> Issues);
 
+/// <summary>
+/// Body of <c>GET /api/runs/{runId}/result</c>: where a run is, and once it succeeds, what its Workflow Output nodes
+/// returned.
+/// </summary>
+public sealed record RunResultResponse(string RunId, RunStatus Status, JsonNode? Result, RunError? Error)
+{
+    public static RunResultResponse Of(RunRecord run) => new(run.Id, run.Status, run.Result, run.Error);
+}
+
 public static class RunApi
 {
+    /// <summary>The longest <c>?wait=</c> the result endpoint honours.</summary>
+    public const int MaxWaitSeconds = 120;
+
     public static IEndpointRouteBuilder MapRunApi(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api");
@@ -53,6 +65,34 @@ public static class RunApi
 
         api.MapGet("/runs/{runId}", async (string runId, NodecraftService nodecraft, CancellationToken ct) =>
             await nodecraft.GetRunAsync(runId, ct) is { } run ? Results.Ok(run) : Results.NotFound());
+
+        // The run's status and result. ?wait=N holds the request until the run finishes or N seconds pass (at most
+        // MaxWaitSeconds), then answers the same way either way: check status to tell which.
+        api.MapGet("/runs/{runId}/result", async (string runId, int? wait, RunService runs, CancellationToken ct) =>
+        {
+            var run = await runs.GetAsync(runId, ct);
+            if (run is null)
+            {
+                return Results.NotFound();
+            }
+
+            var seconds = Math.Clamp(wait ?? 0, 0, MaxWaitSeconds);
+            if (seconds > 0 && run.Status is RunStatus.Queued or RunStatus.Running)
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
+                try
+                {
+                    run = await runs.WaitAsync(runId, timeout.Token) ?? run;
+                }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    run = await runs.GetAsync(runId, ct) ?? run;
+                }
+            }
+
+            return Results.Ok(RunResultResponse.Of(run));
+        });
 
         api.MapPost("/runs/{runId}/cancel", (string runId, NodecraftService nodecraft) =>
             nodecraft.CancelRun(runId) ? Results.Accepted() : Results.NotFound());

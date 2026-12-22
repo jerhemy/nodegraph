@@ -501,6 +501,7 @@ A **run** is one firing of one trigger.
 | `POST` | `/api/workflows/{id}/runs` | **Manual run.** Body: `{ triggerNodeId?, payload?, mode: "full" \| "toNode", targetNodeId?, pinned?: { nodeId: outputs } }`. Returns `{ runId }`. |
 | `GET` | `/api/workflows/{id}/runs` | Run history (paged) |
 | `GET` | `/api/runs/{runId}` | Run detail, with per-node records |
+| `GET` | `/api/runs/{runId}/result?wait=N` | `{ runId, status, result, error }`: the items the run's Workflow Output nodes received. `wait` (seconds, at most 120) holds the request until the run finishes |
 | `POST` | `/api/runs/{runId}/cancel` | Cancel a running run |
 | `POST` | `/api/runs/{runId}/retry` | Re-run from the failed node, reusing recorded upstream outputs |
 | `*` | `/hooks/{workflowId}/{path}` | Webhook triggers |

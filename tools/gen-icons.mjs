@@ -6,7 +6,7 @@ const names = [
   // node icons (see Icons.ForNode for the mapping from descriptor icon names), plus the fallback
   'play', 'clock', 'webhook', 'split', 'merge', 'hourglass', 'pencil', 'list', 'layers', 'filter', 'scissors', 'globe',
   'type', 'square-terminal', 'file-down', 'file-up', 'braces', 'file-json', 'list-filter', 'scan-search', 'arrow-down-up',
-  'copy-minus', 'octagon-x', 'hash', 'bot', 'sparkles', 'text-cursor-input', 'box',
+  'copy-minus', 'octagon-x', 'hash', 'bot', 'sparkles', 'text-cursor-input', 'log-out', 'box',
   // editor chrome
   'search', 'file-plus', 'save', 'trash-2', 'square', 'circle-alert', 'triangle-alert', 'circle-check', 'chevron-right',
   'chevron-down', 'check', 'x', 'skip-forward', 'loader-circle', 'scan', 'history', 'plug', 'server', 'route', 'zoom-in', 'zoom-out',
