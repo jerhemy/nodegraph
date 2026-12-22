@@ -36,7 +36,7 @@ public sealed class EmailPluginTests(RepositoryPluginsFixture nodecraft) : IClas
         await PluginWait.LoadedAsync(nodecraft.Service, "email");
 
         var types = nodecraft.Service.NodeTypes().Where(t => t.Type.StartsWith("email.", StringComparison.Ordinal)).ToDictionary(t => t.Type);
-        Assert.Equal(["email.read", "email.received", "email.send"], types.Keys.Order());
+        Assert.Equal(["email.flag", "email.move", "email.read", "email.received", "email.send"], types.Keys.Order());
         Assert.All(types.Values, t => Assert.Equal("Email", t.Category));
 
         var smtp = nodecraft.Service.CredentialTypes().Single(t => t.Type == "email.smtp");
@@ -134,6 +134,7 @@ public sealed class EmailPluginTests(RepositoryPluginsFixture nodecraft) : IClas
 
         var first = messages[0];
         Assert.Equal(invoice.Uid.ToString(), first["id"]!.GetValue<string>());
+        Assert.Equal(invoice.Uid, first["uid"]!.GetValue<long>());
         Assert.Equal("invoice-42@example.com", first["messageId"]!.GetValue<string>());
         Assert.Equal("alice@example.com", first["from"]!["address"]!.GetValue<string>());
         Assert.Equal("Alice", first["from"]!["name"]!.GetValue<string>());
@@ -264,6 +265,98 @@ public sealed class EmailPluginTests(RepositoryPluginsFixture nodecraft) : IClas
             await nodecraft.Service.SetActiveAsync(id, false);
         }
     }
+
+    [PluginsRepositoryFact]
+    public async Task Move_email_moves_read_messages_by_uid_into_a_new_nested_folder()
+    {
+        await PluginWait.LoadedAsync(nodecraft.Service, "email");
+        await using var imap = new FakeImapServer();
+        imap.Add(Invoice);
+        var news = imap.Add(Plain("Weekly deals", "shop@example.com"));
+        var credential = await CredentialAsync("email.mailbox", imap.Port);
+
+        // Read Emails finds the newsletter (left unread), Move Email takes it by its uid.
+        var run = await nodecraft.RunAsync(NodecraftFixture.Workflow($$$"""
+            {
+              "name": "Move",
+              "nodes": [
+                { "id": "t", "type": "core.manual-trigger", "name": "Start" },
+                { "id": "read", "type": "email.read", "name": "Read", "parameters": { "protocol": "imap", "security": "none", "unreadOnly": false },
+                  "inputs": { "fromContains": { "value": "shop@" } }, "credentials": { "server": "{{{credential}}}" } },
+                { "id": "move", "type": "email.move", "name": "Move", "parameters": { "security": "none" },
+                  "inputs": { "toFolder": { "value": "Cortex/Newsletters" } }, "credentials": { "server": "{{{credential}}}" } }
+              ],
+              "connections": [
+                { "id": "c1", "from": { "node": "t", "port": "fired" }, "to": { "node": "read", "port": "trigger" } },
+                { "id": "c2", "from": { "node": "read", "port": "message" }, "to": { "node": "move", "port": "uids" } }
+              ]
+            }
+            """));
+
+        var result = run.Nodes["move"];
+        Assert.True(result.Status == NodeRunStatus.Succeeded, result.Error?.Message);
+        var moved = Assert.Single(result.Outputs!["moved"]).Json!;
+        Assert.Equal([news.Uid], moved["moved"]!.AsArray().Select(u => u!.GetValue<long>()));
+        Assert.Empty(moved["missing"]!.AsArray());
+        Assert.Equal("Invoice 42", Subject(Assert.Single(imap.Messages()).Raw));
+        Assert.Equal("Weekly deals", Subject(Assert.Single(imap.Messages("Cortex/Newsletters")).Raw));
+        Assert.True(imap.Folders.ContainsKey("Cortex"));
+    }
+
+    [PluginsRepositoryFact]
+    public async Task Move_email_reports_uids_it_cant_find_and_never_deletes()
+    {
+        await PluginWait.LoadedAsync(nodecraft.Service, "email");
+        await using var imap = new FakeImapServer();
+        var invoice = imap.Add(Invoice);
+        var credential = await CredentialAsync("email.mailbox", imap.Port);
+
+        var run = await nodecraft.RunAsync(UidWorkflow(credential, "email.move", $"\"{invoice.Uid}, 999\"",
+            """{ "security": "none" }""", """, "toFolder": { "value": "Archive" }"""));
+
+        var result = run.Nodes["n"];
+        Assert.True(result.Status == NodeRunStatus.Succeeded, result.Error?.Message);
+        var moved = Assert.Single(result.Outputs!["moved"]).Json!;
+        Assert.Equal([999L], moved["missing"]!.AsArray().Select(u => u!.GetValue<long>()));
+        Assert.Empty(imap.Messages());
+        Assert.Single(imap.Messages("Archive"));
+    }
+
+    [PluginsRepositoryFact]
+    public async Task Flag_email_flags_and_marks_read_by_uid()
+    {
+        await PluginWait.LoadedAsync(nodecraft.Service, "email");
+        await using var imap = new FakeImapServer();
+        var invoice = imap.Add(Invoice);
+        var other = imap.Add(Plain("Hello", "bob@example.com"), seen: true);
+        var credential = await CredentialAsync("email.mailbox", imap.Port);
+
+        var flag = await nodecraft.RunAsync(UidWorkflow(credential, "email.flag", invoice.Uid.ToString(),
+            """{ "security": "none", "read": "markRead", "flag": "flag" }"""));
+        var unread = await nodecraft.RunAsync(UidWorkflow(credential, "email.flag", $"[{other.Uid}]",
+            """{ "security": "none", "read": "markUnread", "flag": "leave" }"""));
+
+        Assert.True(flag.Nodes["n"].Status == NodeRunStatus.Succeeded, flag.Nodes["n"].Error?.Message);
+        Assert.True(unread.Nodes["n"].Status == NodeRunStatus.Succeeded, unread.Nodes["n"].Error?.Message);
+        Assert.Contains(@"\Flagged", invoice.Flags);
+        Assert.Contains(@"\Seen", invoice.Flags);
+        Assert.DoesNotContain(@"\Seen", other.Flags);
+        Assert.DoesNotContain(@"\Flagged", other.Flags);
+        Assert.Equal(2, imap.Messages().Count);
+    }
+
+    private static Workflows.WorkflowDefinition UidWorkflow(string credential, string type, string uids, string parameters, string extraInputs = "") =>
+        NodecraftFixture.Workflow($$$"""
+            {
+              "name": "Uids",
+              "nodes": [
+                { "id": "t", "type": "core.manual-trigger", "name": "Start" },
+                { "id": "n", "type": "{{{type}}}", "name": "Node", "parameters": {{{parameters}}},
+                  "inputs": { "uids": { "value": {{{uids}}} }{{{extraInputs}}} }, "credentials": { "server": "{{{credential}}}" } }
+              ],
+              "connections": [ { "id": "c1", "from": { "node": "t", "port": "fired" }, "to": { "node": "n", "port": "trigger" } } ]
+            }
+            """);
 
     private async Task<string> CredentialAsync(string type, int port, Dictionary<string, string?>? extra = null)
     {
