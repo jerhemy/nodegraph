@@ -101,6 +101,39 @@ public sealed class PluginCatalogTests : IDisposable
 
         await catalog.InstallAsync(Repo, "hello", replace: true);
         Assert.Equal(Hello, await File.ReadAllTextAsync(path));
+
+        // A newer or same version installed (e.g. edited here) isn't out of date, even though the files differ.
+        await File.WriteAllTextAsync(path, Hello.Replace("1.0.0", "1.1.0"));
+        var newer = (await catalog.ListAsync()).Plugins.Single(p => p.Name == "hello");
+        Assert.Equal("1.1.0", newer.InstalledVersion);
+        Assert.False(newer.UpdateAvailable);
+
+        await File.WriteAllTextAsync(path, Hello + "\n// edited\n");
+        Assert.False((await catalog.ListAsync()).Plugins.Single(p => p.Name == "hello").UpdateAvailable);
+    }
+
+    [Theory]
+    [InlineData("0.2.3", "0.2.2", 1)]
+    [InlineData("0.2.2", "0.2.3", -1)]
+    [InlineData("0.10.0", "0.9.9", 1)]
+    [InlineData("1.0", "1.0.0", 0)]
+    [InlineData("v1.2.0", "1.2.0", 0)]
+    [InlineData("1.0.0", "1.0.0-beta", 1)]
+    [InlineData("1.0.0-beta.2", "1.0.0-beta.10", -1)]
+    [InlineData("1.0.0-alpha", "1.0.0-beta", -1)]
+    [InlineData("1.0.0+build.5", "1.0.0", 0)]
+    public void Versions_compare_by_their_numbers(string a, string b, int expected) =>
+        Assert.Equal(expected, Math.Sign(PluginCatalog.CompareVersions(a, b)!.Value));
+
+    [Fact]
+    public void Without_comparable_versions_an_update_is_a_different_file()
+    {
+        Assert.Null(PluginCatalog.CompareVersions("latest", "1.0.0"));
+        Assert.Null(PluginCatalog.CompareVersions(null, "1.0.0"));
+        Assert.True(PluginCatalog.IsUpdate(null, "a", "1.0.0", "b"));
+        Assert.False(PluginCatalog.IsUpdate(null, "a\r\n", null, "a"));
+        Assert.True(PluginCatalog.IsUpdate("1.0.0", "a", "1.0.1", "a"));
+        Assert.False(PluginCatalog.IsUpdate("0.2.3", "a", "0.2.2", "b"));
     }
 
     [Fact]

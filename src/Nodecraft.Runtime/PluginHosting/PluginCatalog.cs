@@ -43,7 +43,10 @@ public sealed record CatalogPlugin
 
     public bool Installed { get; init; }
 
-    /// <summary>Installed, but the repository's file differs from the installed one.</summary>
+    /// <summary>
+    /// Installed, and the repository has a newer version (or, when either has no version, a different file). A
+    /// repository version that is the same as, or older than, the installed one isn't an update.
+    /// </summary>
     public bool UpdateAvailable { get; init; }
 }
 
@@ -165,12 +168,97 @@ public sealed partial class PluginCatalog
             return plugin;
         }
 
+        var installedVersion = PluginSource.Parse(plugin.Name, "", installed).Version;
         return plugin with
         {
             Installed = true,
-            InstalledVersion = PluginSource.Parse(plugin.Name, "", installed).Version,
-            UpdateAvailable = Normalize(installed) != Normalize(text),
+            InstalledVersion = installedVersion,
+            UpdateAvailable = IsUpdate(installedVersion, installed, plugin.Version, text),
         };
+    }
+
+    /// <summary>
+    /// Whether the repository's file is an update of the installed one: a higher version. When either has no version
+    /// that can be compared, whether the files differ.
+    /// </summary>
+    internal static bool IsUpdate(string? installedVersion, string installedText, string? offeredVersion, string offeredText) =>
+        CompareVersions(offeredVersion, installedVersion) is { } order ? order > 0 : Normalize(installedText) != Normalize(offeredText);
+
+    /// <summary>
+    /// Compares versions like 1.2.3 or 1.2.3-beta.1: numbers part by part (missing parts are 0), and a pre-release
+    /// before its release. Null when either isn't a version.
+    /// </summary>
+    internal static int? CompareVersions(string? a, string? b)
+    {
+        if (Parse(a) is not { } left || Parse(b) is not { } right)
+        {
+            return null;
+        }
+
+        for (var i = 0; i < Math.Max(left.Numbers.Length, right.Numbers.Length); i++)
+        {
+            var order = (i < left.Numbers.Length ? left.Numbers[i] : 0).CompareTo(i < right.Numbers.Length ? right.Numbers[i] : 0);
+            if (order != 0)
+            {
+                return order;
+            }
+        }
+
+        return (left.Pre, right.Pre) switch
+        {
+            (null, null) => 0,
+            (null, _) => 1,
+            (_, null) => -1,
+            var (l, r) => ComparePre(l, r),
+        };
+
+        static (long[] Numbers, string? Pre)? Parse(string? version)
+        {
+            var text = version?.Trim().TrimStart('v', 'V').Split('+')[0];
+            if (string.IsNullOrEmpty(text))
+            {
+                return null;
+            }
+
+            var dash = text.IndexOf('-');
+            var numbers = new List<long>();
+            foreach (var part in (dash < 0 ? text : text[..dash]).Split('.'))
+            {
+                if (!long.TryParse(part, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number))
+                {
+                    return null;
+                }
+
+                numbers.Add(number);
+            }
+
+            return ([.. numbers], dash < 0 ? null : text[(dash + 1)..]);
+        }
+
+        // Pre-release identifiers, dot by dot: numbers numerically and before words, words in ordinal order.
+        static int ComparePre(string l, string r)
+        {
+            var left = l.Split('.');
+            var right = r.Split('.');
+            for (var i = 0; i < Math.Min(left.Length, right.Length); i++)
+            {
+                var ln = long.TryParse(left[i], out var x);
+                var rn = long.TryParse(right[i], out var y);
+                var order = (ln, rn) switch
+                {
+                    (true, true) => x.CompareTo(y),
+                    (true, false) => -1,
+                    (false, true) => 1,
+                    _ => string.CompareOrdinal(left[i], right[i]),
+                };
+                if (order != 0)
+                {
+                    return Math.Sign(order);
+                }
+            }
+
+            return left.Length.CompareTo(right.Length);
+        }
     }
 
     private static string Normalize(string text) => text.Replace("\r\n", "\n").TrimEnd();
