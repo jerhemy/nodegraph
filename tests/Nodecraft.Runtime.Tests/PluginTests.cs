@@ -203,8 +203,19 @@ public sealed class PluginBuildTests
         Assert.DoesNotContain("Nodecraft.Abstractions.dll", files); // shared from the host, never shipped
         Assert.Contains(build.Resolved, r => r.Kind == "host" && r.Id == "Microsoft.Extensions.Logging.Abstractions");
 
-        var (assembly, info) = PluginLoader.LoadFolder("shout", build.OutputPath!);
+        var (assembly, info, context) = PluginLoader.LoadFolder("shout", build.OutputPath!);
         Assert.True(info.Loaded, info.Error);
+        Assert.Same(context, AssemblyLoadContext.GetLoadContext(assembly!));
+
+        // Held, the context survives garbage collections and can still load the plugin's dependencies later (an
+        // unreferenced collectible context is finalized, which starts unloading it).
+        for (var i = 0; i < 3; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        Assert.Same(assembly, context!.LoadFromAssemblyPath(info.Path));
         Assert.Equal("1.2.3", info.Version);
         Assert.Equal(["sample.shout@1"], info.NodeTypes);
         Assert.NotSame(AssemblyLoadContext.Default, AssemblyLoadContext.GetLoadContext(assembly!));
@@ -393,7 +404,7 @@ public sealed class PluginBuildTests
         File.Copy(typeof(PluginLoader).Assembly.Location, Path.Combine(folder, "Nodecraft.Workflows.dll"));
         File.WriteAllText(Path.Combine(folder, "Nodecraft.Workflows.deps.json"), "{}");
 
-        var (_, info) = PluginLoader.LoadFolder("shout", folder);
+        var (_, info, _) = PluginLoader.LoadFolder("shout", folder);
 
         Assert.True(info.Loaded, info.Error);
         Assert.EndsWith("Nodecraft.Plugin.shout.dll", info.Path);

@@ -18,6 +18,10 @@ public sealed record PluginInfo(string Name, string Path, string? Version, IRead
 /// </summary>
 public static class PluginLoader
 {
+    // The load contexts of plugins loaded by LoadAll, which are never unloaded: a collectible context that nothing
+    // references is finalized, and finalizing it starts unloading it while its assemblies are still in use.
+    private static readonly List<AssemblyLoadContext> Kept = [];
+
     public static (IReadOnlyList<Assembly> Assemblies, IReadOnlyList<PluginInfo> Plugins) LoadAll(string pluginsDirectory)
     {
         var assemblies = new List<Assembly>();
@@ -29,11 +33,15 @@ public static class PluginLoader
 
         foreach (var folder in Directory.EnumerateDirectories(pluginsDirectory).Order(StringComparer.OrdinalIgnoreCase))
         {
-            var (assembly, info) = LoadFolder(System.IO.Path.GetFileName(folder), folder);
+            var (assembly, info, context) = LoadFolder(System.IO.Path.GetFileName(folder), folder);
             plugins.Add(info);
             if (assembly is not null)
             {
                 assemblies.Add(assembly);
+                lock (Kept)
+                {
+                    Kept.Add(context!);
+                }
             }
         }
 
@@ -42,15 +50,21 @@ public static class PluginLoader
 
     /// <summary>
     /// Loads one plugin from a folder of build output, in its own unloadable load context. To unload it, drop every
-    /// reference to its types and call <see cref="AssemblyLoadContext.Unload"/> on
-    /// <c>AssemblyLoadContext.GetLoadContext(assembly)</c>; the context is freed once the GC finds it unreferenced.
+    /// reference to its types and call <see cref="AssemblyLoadContext.Unload"/> on the returned context; it's freed
+    /// once the GC finds it unreferenced.
     /// </summary>
-    public static (Assembly? Assembly, PluginInfo Info) LoadFolder(string name, string folder)
+    /// <remarks>
+    /// Keep a reference to the returned context for as long as the plugin is in use. Its assemblies don't keep it
+    /// alive: once nothing references it, the GC finalizes it, which starts unloading it. The plugin's own types keep
+    /// working, but every dependency it loads after that (its NuGet packages, usually the first time a node runs)
+    /// fails with "AssemblyLoadContext is unloading or was already unloaded".
+    /// </remarks>
+    public static (Assembly? Assembly, PluginInfo Info, AssemblyLoadContext? Context) LoadFolder(string name, string folder)
     {
         var main = FindMainAssembly(folder);
         if (main is null)
         {
-            return (null, new PluginInfo(name, folder, null, [], "No plugin assembly found (expected a .dll with matching .deps.json and .runtimeconfig.json; build the plugin with EnableDynamicLoading)."));
+            return (null, new PluginInfo(name, folder, null, [], "No plugin assembly found (expected a .dll with matching .deps.json and .runtimeconfig.json; build the plugin with EnableDynamicLoading)."), null);
         }
 
         var context = new PluginLoadContext(main);
@@ -60,17 +74,17 @@ public static class PluginLoader
             var nodes = NodeCatalogs.Discover(assembly).Select(r => $"{r.Descriptor.Type}@{r.Descriptor.Version}").ToList();
             if (nodes.Count > 0)
             {
-                return (assembly, new PluginInfo(name, main, Version(assembly), nodes, null));
+                return (assembly, new PluginInfo(name, main, Version(assembly), nodes, null), context);
             }
 
             var version = Version(assembly);
             context.Unload();
-            return (null, new PluginInfo(name, main, version, [], "The assembly has no Nodecraft node catalog. Does it reference the Nodecraft source generator?"));
+            return (null, new PluginInfo(name, main, version, [], "The assembly has no Nodecraft node catalog. Does it reference the Nodecraft source generator?"), null);
         }
         catch (Exception e) when (e is BadImageFormatException or FileLoadException or FileNotFoundException or ReflectionTypeLoadException or TypeLoadException)
         {
             context.Unload();
-            return (null, new PluginInfo(name, main, null, [], $"{e.GetType().Name}: {e.Message}"));
+            return (null, new PluginInfo(name, main, null, [], $"{e.GetType().Name}: {e.Message}"), null);
         }
     }
 

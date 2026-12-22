@@ -568,7 +568,9 @@ public sealed partial class PluginManager : IDisposable
     private void Activate(Entry entry, string folder, string hash, List<(LogLevel, string)>? startupLog, double? buildMs,
         IReadOnlyDictionary<string, string>? tools = null)
     {
-        var (assembly, info) = PluginLoader.LoadFolder(entry.Name, folder);
+        // Hold the new context from here on: if nothing references it, even briefly (node discovery below allocates),
+        // the GC can finalize it, which starts unloading it and leaves the plugin unable to load its NuGet packages.
+        var (assembly, info, context) = PluginLoader.LoadFolder(entry.Name, folder);
         if (assembly is not null)
         {
             PluginTools.Register(assembly, tools ?? new Dictionary<string, string>());
@@ -586,7 +588,7 @@ public sealed partial class PluginManager : IDisposable
         var conflicts = Registry.ReplaceSource(SourceKey(entry), NodeCatalogs.Discover(assembly));
         var replaced = entry.LoadedHash is not null;
         Retire(entry);
-        entry.Context = System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(assembly);
+        entry.Context = context;
         entry.LoadedFolder = folder;
         entry.Loaded = info;
         entry.LoadedHash = hash;
