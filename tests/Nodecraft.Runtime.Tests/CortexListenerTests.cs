@@ -27,7 +27,7 @@ public sealed class CortexListenerTests(CortexListenerTests.BuiltPlugin plugin) 
 
         Assert.True(status.State == "loaded", status.Message);
         Assert.Equal(["cortex.results"], status.Listeners);
-        Assert.Equal(4, status.NodeTypes.Count);
+        Assert.Equal(6, status.NodeTypes.Count);
         await using var cortex = await StandInCortex.StartAsync();
         await using var engine = await plugin.EngineAsync(cortex.Address);
         Assert.True(Assert.Single(engine.Host.Statuses()) is { Type: "cortex.results", Enabled: true, Source: "plugin cortex.cs" });
