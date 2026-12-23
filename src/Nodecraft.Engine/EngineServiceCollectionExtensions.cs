@@ -1,5 +1,6 @@
 using Nodecraft.Abstractions;
 using Nodecraft.Engine.Dispatch;
+using Nodecraft.Engine.Listening;
 using Nodecraft.Engine.Runs;
 using Nodecraft.Engine.Scheduling;
 using Nodecraft.Workflows;
@@ -50,6 +51,26 @@ public static class EngineServiceCollectionExtensions
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<WorkflowScheduler>());
         services.TryAddSingleton<TriggerHost>();
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<TriggerHost>());
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the host that tells run listeners (<see cref="IRunListener"/>) of finished runs. Every listener is off
+    /// unless <paramref name="options"/> switches it on.
+    /// </summary>
+    public static IServiceCollection AddNodecraftRunListeners(this IServiceCollection services, Func<IServiceProvider, RunListenerOptions>? options = null)
+    {
+        if (options is null)
+        {
+            services.TryAddSingleton(new RunListenerOptions());
+        }
+        else
+        {
+            services.AddSingleton(options);
+        }
+
+        services.TryAddSingleton<RunListenerHost>();
+        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<RunListenerHost>());
         return services;
     }
 }

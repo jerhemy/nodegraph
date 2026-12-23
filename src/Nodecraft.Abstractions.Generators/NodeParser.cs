@@ -516,6 +516,40 @@ namespace Nodecraft.Generators
             _ => "private",
         };
 
+        /// <summary>Turns a [RunListener] class symbol into a <see cref="ListenerModel"/>, collecting diagnostics.</summary>
+        public static ListenerModel? ParseListener(GeneratorAttributeSyntaxContext context, CancellationToken ct)
+        {
+            if (context.TargetSymbol is not INamedTypeSymbol type || context.Attributes.Length == 0)
+            {
+                return null;
+            }
+
+            ct.ThrowIfCancellationRequested();
+            var diagnostics = new List<DiagnosticInfo>();
+            var location = type.Locations.FirstOrDefault();
+            var attribute = context.Attributes[0];
+
+            var listens = type.AllInterfaces.Any(i => i.Name == "IRunListener" && i.ContainingNamespace.ToDisplayString() == Ns);
+            if (!listens || type.ContainingType is not null || type.IsGenericType || type.IsAbstract)
+            {
+                diagnostics.Add(Diagnostics.Create(Diagnostics.ListenerShape, location, type.Name));
+            }
+
+            var typeId = CtorString(attribute) ?? "";
+            var displayName = attribute.ConstructorArguments.Length > 1 ? attribute.ConstructorArguments[1].Value as string ?? typeId : typeId;
+            if (!TypeIdPattern.IsMatch(typeId))
+            {
+                diagnostics.Add(Diagnostics.Create(Diagnostics.InvalidListenerId, location, typeId));
+            }
+
+            return new ListenerModel(
+                FullyQualifiedName: type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                TypeId: typeId,
+                DisplayName: displayName,
+                Description: Named<string>(attribute, "Description"),
+                Diagnostics: diagnostics.ToEquatableArray());
+        }
+
         private static bool InheritsFrom(INamedTypeSymbol type, string baseName)
         {
             for (var current = type.BaseType; current is not null; current = current.BaseType)

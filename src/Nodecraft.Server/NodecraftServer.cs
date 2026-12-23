@@ -21,6 +21,7 @@ public static class NodecraftServer
         app.MapRunApi();
         app.MapDashboardApi();
         app.MapPluginApi();
+        app.MapRunListenerApi();
         app.MapCredentialApi();
 
         // Serve the built editor when present: wwwroot/ in a release, web/dist when running from source (appsettings.Development.json).

@@ -77,6 +77,14 @@ namespace Nodecraft.Generators
         string? EditorExpr,
         string? ShowWhenExpr);
 
+    /// <summary>A [RunListener] class, for the assembly's catalog.</summary>
+    internal sealed record ListenerModel(
+        string FullyQualifiedName,
+        string TypeId,
+        string DisplayName,
+        string? Description,
+        EquatableArray<DiagnosticInfo> Diagnostics);
+
     internal sealed record CredentialModel(
         string PropertyName,
         string Slot,

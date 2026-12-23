@@ -8,6 +8,9 @@ namespace Nodecraft.Workflows;
 public sealed record PluginInfo(string Name, string Path, string? Version, IReadOnlyList<string> NodeTypes, string? Error)
 {
     public bool Loaded => Error is null;
+
+    /// <summary>The ids of the run listeners it provides.</summary>
+    public IReadOnlyList<string> Listeners { get; init; } = [];
 }
 
 /// <summary>
@@ -72,9 +75,10 @@ public static class PluginLoader
         {
             var assembly = context.LoadFromAssemblyPath(main);
             var nodes = NodeCatalogs.Discover(assembly).Select(r => $"{r.Descriptor.Type}@{r.Descriptor.Version}").ToList();
-            if (nodes.Count > 0)
+            var listeners = NodeCatalogs.DiscoverListeners(assembly).Select(r => r.Descriptor.Type).ToList();
+            if (nodes.Count > 0 || listeners.Count > 0)
             {
-                return (assembly, new PluginInfo(name, main, Version(assembly), nodes, null), context);
+                return (assembly, new PluginInfo(name, main, Version(assembly), nodes, null) { Listeners = listeners }, context);
             }
 
             var version = Version(assembly);

@@ -7,7 +7,7 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <Description>Nodecraft node SDK: contracts, attributes and the node source generator.</Description>
     <!-- The SDK version single-file plugins declare with '#:package Nodecraft.Abstractions@x.y.z'. -->
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
   </PropertyGroup>
 
   <ItemGroup>

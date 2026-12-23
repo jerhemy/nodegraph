@@ -22,8 +22,13 @@ public sealed class NodeTypeRegistry
 
     public NodeTypeRegistry(IEnumerable<Assembly> assemblies)
     {
-        ReplaceSource(BuiltInSource, assemblies.SelectMany(NodeCatalogs.Discover).ToList());
+        var builtIn = assemblies.ToList();
+        ReplaceSource(BuiltInSource, builtIn.SelectMany(NodeCatalogs.Discover).ToList());
+        Listeners.ReplaceSource(BuiltInSource, builtIn.SelectMany(NodeCatalogs.DiscoverListeners).ToList());
     }
+
+    /// <summary>The run listeners the same sources provide (see <see cref="RunListenerRegistry"/>).</summary>
+    public RunListenerRegistry Listeners { get; } = new();
 
     /// <summary>Increases whenever node types change.</summary>
     public long Version => _current.Version;

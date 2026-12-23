@@ -44,6 +44,9 @@ public sealed record PluginStatus
 
     public IReadOnlyList<string> NodeTypes { get; init; } = [];
 
+    /// <summary>The ids of the run listeners it provides (switched on in Nodecraft's settings).</summary>
+    public IReadOnlyList<string> Listeners { get; init; } = [];
+
     public IReadOnlyList<PackageStatus> Packages { get; init; } = [];
 
     /// <summary>The programs it downloads (its #:tool lines for this server's platform).</summary>
@@ -585,7 +588,8 @@ public sealed partial class PluginManager : IDisposable
             return;
         }
 
-        var conflicts = Registry.ReplaceSource(SourceKey(entry), NodeCatalogs.Discover(assembly));
+        var conflicts = Registry.ReplaceSource(SourceKey(entry), NodeCatalogs.Discover(assembly)).ToList();
+        conflicts.AddRange(Registry.Listeners.ReplaceSource(SourceKey(entry), NodeCatalogs.DiscoverListeners(assembly)));
         var replaced = entry.LoadedHash is not null;
         Retire(entry);
         entry.Context = context;
@@ -593,18 +597,19 @@ public sealed partial class PluginManager : IDisposable
         entry.Loaded = info;
         entry.LoadedHash = hash;
         entry.LoadedAt = DateTimeOffset.UtcNow;
-        entry.LoadError = conflicts.Count > 0 ? "Some node types weren't loaded: " + string.Join("; ", conflicts) : null;
+        entry.LoadError = conflicts.Count > 0 ? "Some node types or listeners weren't loaded: " + string.Join("; ", conflicts) : null;
         entry.LoadErrorHash = conflicts.Count > 0 ? hash : null;
 
         var how = buildMs is { } ms ? $"built in {ms / 1000:0.0} s" : entry.Kind == "file" ? "cached build" : "folder";
         Report(startupLog, conflicts.Count > 0 ? LogLevel.Warning : LogLevel.Information,
-            $"Plugin {label} {info.Version} {(replaced ? "reloaded" : "loaded")} ({how}): {string.Join(", ", info.NodeTypes)}"
+            $"Plugin {label} {info.Version} {(replaced ? "reloaded" : "loaded")} ({how}): {string.Join(", ", info.NodeTypes.Concat(info.Listeners.Select(l => "listener " + l)))}"
             + (conflicts.Count > 0 ? $". Skipped: {string.Join("; ", conflicts)}" : ""));
     }
 
     private void Remove(Entry entry, List<(LogLevel, string)>? startupLog)
     {
         Registry.RemoveSource(SourceKey(entry));
+        Registry.Listeners.RemoveSource(SourceKey(entry));
         Retire(entry);
         _entries.TryRemove(entry.Kind == "file" ? FileKey(entry.Name) : FolderKey(entry.Name), out _);
         if (entry.LoadedHash is not null)
@@ -747,6 +752,7 @@ public sealed partial class PluginManager : IDisposable
                 Version = loaded?.Version,
                 LoadedAt = entry.LoadedAt,
                 NodeTypes = loaded?.NodeTypes ?? [],
+                Listeners = loaded?.Listeners ?? [],
                 Retiring = RetiringFor(entry),
             };
         }
@@ -832,6 +838,7 @@ public sealed partial class PluginManager : IDisposable
             Title = source?.Title,
             SdkVersion = source?.SdkVersion,
             NodeTypes = loaded?.NodeTypes ?? [],
+            Listeners = loaded?.Listeners ?? [],
             Packages = packages,
             Tools = tools,
             UnavailableTools = unavailable,

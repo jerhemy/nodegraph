@@ -49,10 +49,20 @@ namespace Nodecraft.Generators
             "Property '{0}' must be a non-partial instance property with a 'set' accessor (not 'init')",
             Category, DiagnosticSeverity.Error, true);
 
+        public static readonly DiagnosticDescriptor ListenerShape = new(
+            "DN0010", "Run listener class must implement IRunListener",
+            "Run listener class '{0}' must implement Nodecraft.Abstractions.IRunListener and can't be nested, generic or abstract",
+            Category, DiagnosticSeverity.Error, true);
+
+        public static readonly DiagnosticDescriptor InvalidListenerId = new(
+            "DN0011", "Invalid run listener id",
+            "Run listener id '{0}' is invalid; use lowercase dot-separated segments such as 'slack.results'",
+            Category, DiagnosticSeverity.Error, true);
+
         private static readonly Dictionary<string, DiagnosticDescriptor> ById = new[]
         {
             NodeMustBePartial, InvalidBaseType, PortMustBePartial, DuplicateName, MultiplePrimary,
-            InvalidTypeId, UnsupportedClassShape, TriggerPorts, NeedsSetter,
+            InvalidTypeId, UnsupportedClassShape, TriggerPorts, NeedsSetter, ListenerShape, InvalidListenerId,
         }.ToDictionary(d => d.Id);
 
         public static DiagnosticInfo Create(DiagnosticDescriptor descriptor, Location? location, params string[] args) =>

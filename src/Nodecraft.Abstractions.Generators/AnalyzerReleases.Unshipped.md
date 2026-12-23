@@ -14,3 +14,5 @@ DN0006 | Nodecraft | Error | Invalid node type id
 DN0007 | Nodecraft | Error | Node class can't be nested, generic or abstract
 DN0008 | Nodecraft | Error | Triggers can't declare input or output ports
 DN0009 | Nodecraft | Error | Parameter and credential properties need a set accessor
+DN0010 | Nodecraft | Error | Run listener class must implement IRunListener
+DN0011 | Nodecraft | Error | Invalid run listener id

@@ -6,7 +6,8 @@ namespace Nodecraft.Generators
 {
     /// <summary>
     /// Generates, for every class marked [Node]: its static NodeDescriptor, implementations of its partial
-    /// port properties, and the INode binding that maps items to properties. Also emits one NodeCatalog per assembly.
+    /// port properties, and the INode binding that maps items to properties. Also emits one NodeCatalog per assembly,
+    /// which lists the nodes and the classes marked [RunListener].
     /// </summary>
     [Generator(LanguageNames.CSharp)]
     public sealed class NodeGenerator : IIncrementalGenerator
@@ -37,18 +38,36 @@ namespace Nodecraft.Generators
                 spc.AddSource(hint, NodeEmitter.EmitNode(node));
             });
 
-            var valid = nodes.Where(static n => n.Diagnostics.Count == 0).Collect();
-            context.RegisterSourceOutput(valid, static (spc, all) =>
+            var listeners = context.SyntaxProvider
+                .ForAttributeWithMetadataName(
+                    "Nodecraft.Abstractions.RunListenerAttribute",
+                    predicate: static (node, _) => node is ClassDeclarationSyntax,
+                    transform: static (ctx, ct) => NodeParser.ParseListener(ctx, ct))
+                .Where(static model => model is not null)
+                .Select(static (model, _) => model!);
+
+            context.RegisterSourceOutput(listeners, static (spc, listener) =>
             {
-                if (all.Length == 0)
+                foreach (var diagnostic in listener.Diagnostics)
+                {
+                    spc.ReportDiagnostic(Diagnostics.ToDiagnostic(diagnostic));
+                }
+            });
+
+            var valid = nodes.Where(static n => n.Diagnostics.Count == 0).Collect();
+            var validListeners = listeners.Where(static l => l.Diagnostics.Count == 0).Collect();
+            context.RegisterSourceOutput(valid.Combine(validListeners), static (spc, all) =>
+            {
+                if (all.Left.Length == 0 && all.Right.Length == 0)
                 {
                     return;
                 }
 
-                var ordered = all.OrderBy(n => n.TypeId, System.StringComparer.Ordinal)
+                var ordered = all.Left.OrderBy(n => n.TypeId, System.StringComparer.Ordinal)
                     .ThenBy(n => n.Version)
                     .ToList();
-                spc.AddSource("Nodecraft.NodeCatalog.g.cs", NodeEmitter.EmitCatalog(ordered));
+                var orderedListeners = all.Right.OrderBy(l => l.TypeId, System.StringComparer.Ordinal).ToList();
+                spc.AddSource("Nodecraft.NodeCatalog.g.cs", NodeEmitter.EmitCatalog(ordered, orderedListeners));
             });
         }
     }

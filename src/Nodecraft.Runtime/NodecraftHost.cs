@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Nodecraft.Abstractions;
 using Nodecraft.Engine;
+using Nodecraft.Engine.Listening;
 using Nodecraft.Engine.Runs;
 using Nodecraft.Engine.Scheduling;
 using Nodecraft.Nodes.Core;
@@ -125,6 +126,8 @@ public static class NodecraftHost
         // Engine: in-process dispatcher; remote agents plug in behind INodeDispatcher later.
         builder.Services.AddNodecraftEngine(options => builder.Configuration.GetSection("Nodecraft:Engine").Bind(options));
         builder.Services.AddNodecraftScheduler();
+        // Run listeners (plugins told of every finished run) are off unless Nodecraft:Listeners:<id>:Enabled is set.
+        builder.Services.AddNodecraftRunListeners(sp => ListenerOptions(sp.GetRequiredService<IConfiguration>()));
         builder.Services.AddSingleton<NodecraftService>();
 
         var app = builder.Build();
@@ -139,6 +142,41 @@ public static class NodecraftHost
         // Registered as an instance, so the container won't dispose it: stop watching and building when Nodecraft stops.
         app.Lifetime.ApplicationStopping.Register(pluginManager.Dispose);
         return app;
+    }
+
+    /// <summary>
+    /// Reads <c>Nodecraft:Listeners:&lt;id&gt;</c> (<c>Enabled</c>, <c>TimeoutSeconds</c>, <c>Parameters:&lt;name&gt;</c>,
+    /// <c>Credentials:&lt;slot&gt;</c> = a credential's id) and <c>Nodecraft:ListenerQueueSize</c>.
+    /// </summary>
+    internal static RunListenerOptions ListenerOptions(IConfiguration configuration)
+    {
+        var options = new RunListenerOptions();
+        if (configuration.GetValue<int?>("Nodecraft:ListenerQueueSize") is > 0 and var size)
+        {
+            options.QueueSize = size;
+        }
+
+        foreach (var section in configuration.GetSection("Nodecraft:Listeners").GetChildren())
+        {
+            var settings = new RunListenerSettings
+            {
+                Enabled = section.GetValue("Enabled", false),
+                TimeoutSeconds = section.GetValue("TimeoutSeconds", new RunListenerSettings().TimeoutSeconds),
+            };
+            foreach (var parameter in section.GetSection("Parameters").GetChildren())
+            {
+                settings.Parameters[parameter.Key] = parameter.Value;
+            }
+
+            foreach (var credential in section.GetSection("Credentials").GetChildren())
+            {
+                settings.Credentials[credential.Key] = credential.Value;
+            }
+
+            options.Listeners[section.Key] = settings;
+        }
+
+        return options;
     }
 
     // Read settings when services are created, so test hosts can override them.

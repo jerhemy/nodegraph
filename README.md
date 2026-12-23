@@ -75,7 +75,7 @@ Hover over the status text in the toolbar to see which data folder is in use.
 
 ### Getting results back
 
-Put a **Workflow Output** node (under *Flow*) where the workflow's answer is. What reaches it becomes the run's `result`: one item as itself, several as a list, or always a list with *Always a list* on. It passes the items on, so it needn't be the last node. Several Workflow Output nodes (on different branches of an *If*, say) join their items in the order they finish. A run that fails has no result. The result is kept even when the workflow doesn't save execution data.
+Put a **Workflow Output** node (under *Flow*) where the workflow's answer is. What reaches it becomes the run's `result`: one item as itself, several as a list, or always a list with *Always a list* on. It passes the items on, so it needn't be the last node. Several Workflow Output nodes (on different branches of an *If*, say) join their items in the order they finish. A run that fails has no result. The result is kept even when the workflow doesn't save execution data. A plugin can be told of every run's result as it finishes: see [Run listeners](#run-listeners).
 
 ### Keeping it running
 
@@ -208,6 +208,36 @@ The language service is Roslyn, running inside the app (desktop) or the server (
 To start from an example, copy `ssh/ssh.cs` from the plugin repository: keep the directives at the top, and use `[Node]` classes as you would in Nodecraft itself. To share a plugin, add it to a plugin repository as `<name>/<name>.cs` with a `README.md`.
 
 **Triggers** derive from `TriggerBase` and override `RunAsync(ITriggerContext, CancellationToken)`: connect, listen, and call `context.FireAsync(items)` to start a run, until the token is cancelled. Their parameters and credentials are bound before `RunAsync`, the same as an action node's. `FireAsync` throws `TriggerFireException` when a run can't start (the workflow has problems, or its concurrency policy skipped it); catch it and carry on. Give the trigger a *Test payload* parameter (`JsonNode`) so manual runs from the editor have an item. The Slack plugin (`slack/slack.cs`) is a complete example.
+
+### Run listeners
+
+A plugin can also be told of **every finished run**, whatever the workflow, so results can be passed on without a node in each workflow. Mark a class `[RunListener("slack.results", "Post results")]` and implement `IRunListener` (SDK 0.1.1, so the file says `#:package Nodecraft.Abstractions@0.1.1`):
+
+```csharp
+[RunListener("example.results", "Send results", Description = "Posts each workflow's result to a URL.")]
+public sealed class ResultsListener(HttpClient http) : IRunListener
+{
+    public async ValueTask RunFinishedAsync(FinishedRun run, IRunListenerContext context, CancellationToken cancellationToken)
+    {
+        if (run.Status == FinishedRunStatus.Succeeded && run.Result is not null)
+        {
+            await http.PostAsJsonAsync(context.Parameters["url"], run.Result, cancellationToken);
+        }
+    }
+}
+```
+
+- **What it's given:** the run's id, its workflow's id and name, how it ended (succeeded, failed or cancelled), what started it, when, its result (what its **Workflow Output** nodes received; null when there's none) and its error. Not the nodes' inputs and outputs.
+- **Off until you switch it on**, in the server's settings, since a listener sees every workflow's result. Under `Nodecraft:Listeners:<id>`: `Enabled`, `TimeoutSeconds` (30), `Parameters:<name>` (text the listener reads from `context.Parameters`) and `Credentials:<slot>` (the id of a stored credential, read with `context.GetCredentialAsync<T>("<slot>")`). In the file `NODECRAFT_SETTINGS` names:
+
+  ```json
+  { "Nodecraft": { "Listeners": { "example.results": { "Enabled": true, "Parameters": { "url": "http://there/results" } } } } }
+  ```
+
+- **It can't hold a run up or change it.** Finished runs wait in a queue (`Nodecraft:ListenerQueueSize`, 1000; when full the oldest is dropped) and a listener is told of them one at a time, in the order they finished. One that throws, or takes longer than its time limit, is logged and counted, and the next run goes on.
+- **One instance per run**, made like a node (constructor parameters such as `HttpClient` are supplied), so keep nothing in fields: `context.State` carries values from run to run, until Nodecraft restarts.
+- **`GET /api/run-listeners`** lists the listeners plugins provide and the ones the settings name: on or off, how many runs each was told of, how many calls failed, and the last error. A plugin's page data (`GET /api/plugins`) names its listeners.
+- Updated and removed with the plugin, without a restart, like its nodes. A plugin may have only listeners and no node.
 
 ## Credentials
 

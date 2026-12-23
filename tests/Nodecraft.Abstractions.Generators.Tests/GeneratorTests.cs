@@ -103,10 +103,70 @@ public class GeneratorTests
         Assert.Contains(result.GeneratorDiagnostics, d => d.Id == id);
     }
 
+    private const string Listen =
+        "public ValueTask RunFinishedAsync(FinishedRun run, IRunListenerContext context, CancellationToken ct) => ValueTask.CompletedTask;";
+
+    [Fact]
+    public void A_run_listener_is_listed_in_the_catalog_even_without_a_node()
+    {
+        var result = Run($$"""
+            [RunListener("plugin.results", "Results", Description = "Passes \"results\" on.")]
+            public sealed class ResultsListener : IRunListener
+            {
+                {{Listen}}
+            }
+            """);
+
+        Assert.Empty(result.GeneratorDiagnostics);
+        Assert.Empty(result.CompilationErrors);
+        var catalog = result.Sources.Single(s => s.Key.EndsWith("Nodecraft.NodeCatalog.g.cs", StringComparison.Ordinal)).Value;
+        Assert.Contains(
+            """new(new global::Nodecraft.Abstractions.RunListenerDescriptor("plugin.results", "Results") { Description = "Passes \"results\" on." }, typeof(global::Plugin.ResultsListener)),""",
+            catalog);
+    }
+
+    [Fact]
+    public void A_catalog_of_nodes_alone_declares_no_listeners()
+    {
+        var result = Run($$"""
+            [Node("plugin.echo", "Echo")]
+            public sealed partial class EchoNode : NodeBase
+            {
+                {{Execute}}
+            }
+            """);
+
+        Assert.Empty(result.CompilationErrors);
+        var catalog = result.Sources.Single(s => s.Key.EndsWith("Nodecraft.NodeCatalog.g.cs", StringComparison.Ordinal)).Value;
+        Assert.DoesNotContain("Listeners", catalog);
+    }
+
+    [Theory]
+    [InlineData("DN0010", """
+        [RunListener("plugin.results", "Results")]
+        public sealed class NotAListener { }
+        """)]
+    [InlineData("DN0010", """
+        [RunListener("plugin.results", "Results")]
+        public abstract class Half : IRunListener { LISTEN }
+        """)]
+    [InlineData("DN0011", """
+        [RunListener("Not Valid", "Results")]
+        public sealed class Results : IRunListener { LISTEN }
+        """)]
+    public void Invalid_listeners_report_diagnostics_and_stay_out_of_the_catalog(string id, string source)
+    {
+        var result = Run(source.Replace("LISTEN", Listen));
+
+        Assert.Contains(result.GeneratorDiagnostics, d => d.Id == id);
+        Assert.DoesNotContain(result.GeneratedFiles, f => f.EndsWith("Nodecraft.NodeCatalog.g.cs", StringComparison.Ordinal));
+    }
+
     private sealed record Result(
         ImmutableArray<Diagnostic> GeneratorDiagnostics,
         IReadOnlyList<Diagnostic> CompilationErrors,
-        IReadOnlyList<string> GeneratedFiles);
+        IReadOnlyList<string> GeneratedFiles,
+        IReadOnlyDictionary<string, string> Sources);
 
     private static Result Run(string source)
     {
@@ -121,8 +181,9 @@ public class GeneratorTests
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var diagnostics);
 
         var errors = output.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
-        var files = driver.GetRunResult().GeneratedTrees.Select(t => t.FilePath).ToList();
-        return new Result(diagnostics, errors, files);
+        var trees = driver.GetRunResult().GeneratedTrees;
+        var files = trees.Select(t => t.FilePath).ToList();
+        return new Result(diagnostics, errors, files, trees.ToDictionary(t => t.FilePath, t => t.GetText().ToString()));
     }
 
     private static readonly Lazy<IReadOnlyList<MetadataReference>> References = new(() =>
