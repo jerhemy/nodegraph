@@ -1,4 +1,6 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<!-- TreatAsLocalProperty: a build that stamps the host's version on everything (the image's '-p:Version=...') must not
+     restamp the SDK. The SDK's version is the one below, whatever the host's is: plugins are checked against it. -->
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="Version">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
