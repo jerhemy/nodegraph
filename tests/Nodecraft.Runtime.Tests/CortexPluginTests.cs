@@ -178,6 +178,23 @@ public sealed class CortexPluginTests(RepositoryPluginsFixture nodecraft) : ICla
     }
 
     [PluginsRepositoryFact]
+    public async Task With_no_token_a_node_calls_a_Cortex_whose_sign_in_is_off_and_one_that_asks_says_so()
+    {
+        await PluginWait.LoadedAsync(nodecraft.Service, "cortex");
+        await using var open = await StandInCortex.StartAsync();
+        open.SignIn = false;
+        await using var asking = await StandInCortex.StartAsync();
+
+        var told = await nodecraft.RunAsync(SayWorkflow(await CredentialAsync(open.Address, null), ""));
+        var refused = await nodecraft.RunAsync(SayWorkflow(await CredentialAsync(asking.Address, null), ""));
+
+        Assert.True(told.Status == RunStatus.Succeeded, told.Error?.Message + string.Join("; ", told.Nodes.Values.Select(n => n.Error?.Message)));
+        Assert.Equal("", Assert.Single(open.Seen).Authorization); // no token, no header
+        Assert.Equal(RunStatus.Failed, refused.Status);
+        Assert.Contains("its sign-in is on", refused.Nodes["s"].Error!.Message, StringComparison.Ordinal);
+    }
+
+    [PluginsRepositoryFact]
     public async Task A_refused_token_says_to_pair_again()
     {
         await PluginWait.LoadedAsync(nodecraft.Service, "cortex");
@@ -213,7 +230,7 @@ public sealed class CortexPluginTests(RepositoryPluginsFixture nodecraft) : ICla
         }
         """);
 
-    private async Task<string> CredentialAsync(string address, string token) =>
+    private async Task<string> CredentialAsync(string address, string? token) =>
         (await nodecraft.Service.CreateCredentialAsync(new SaveCredentialRequest($"Cortex {Guid.NewGuid():N}", "cortex.device",
             new Dictionary<string, string?> { ["address"] = address, ["token"] = token }))).Id;
 
@@ -227,6 +244,9 @@ public sealed class CortexPluginTests(RepositoryPluginsFixture nodecraft) : ICla
         public string Address { get; private set; } = "";
 
         public List<(string Route, string? Authorization, string Body)> Seen { get; } = [];
+
+        /// <summary>False: a Cortex whose sign-in is off, which answers a caller with no token.</summary>
+        public bool SignIn { get; set; } = true;
 
         public static async Task<StandInCortex> StartAsync(string answer = "yes")
         {
@@ -244,7 +264,7 @@ public sealed class CortexPluginTests(RepositoryPluginsFixture nodecraft) : ICla
                     cortex.Seen.Add(($"{context.Request.Method} {context.Request.Path}", authorization, body));
                 }
 
-                if (authorization != $"Bearer {Token}")
+                if (cortex.SignIn && authorization != $"Bearer {Token}")
                 {
                     context.Response.StatusCode = 401;
                     return;

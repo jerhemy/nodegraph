@@ -122,6 +122,20 @@ public sealed class CortexListenerTests(CortexListenerTests.BuiltPlugin plugin) 
     }
 
     [PluginsRepositoryFact]
+    public async Task With_only_an_address_it_tells_a_Cortex_whose_sign_in_is_off_and_sends_no_token()
+    {
+        await using var cortex = await StandInCortex.StartAsync();
+        cortex.SignIn = false;
+        await using var engine = await plugin.EngineAsync(cortex.Address, credential: null, addressParameter: cortex.Address);
+
+        await engine.RunAsync(result: true);
+
+        var (route, authorization, _) = Assert.Single(cortex.Seen);
+        Assert.Equal(("POST /api/v1/workflows/finished", ""), (route, authorization));
+        Assert.True(Assert.Single(engine.Host.Statuses()) is { Told: 1, Failed: 0 });
+    }
+
+    [PluginsRepositoryFact]
     public async Task Without_a_device_credential_it_says_which_setting_is_missing()
     {
         await using var cortex = await StandInCortex.StartAsync();
@@ -131,6 +145,7 @@ public sealed class CortexListenerTests(CortexListenerTests.BuiltPlugin plugin) 
 
         Assert.Empty(cortex.Seen);
         Assert.Contains("Nodecraft:Listeners:cortex.results:Credentials:device", Assert.Single(engine.Host.Statuses()).LastError, StringComparison.Ordinal);
+        Assert.Contains("Nodecraft:Listeners:cortex.results:Parameters:Address", Assert.Single(engine.Host.Statuses()).LastError, StringComparison.Ordinal);
     }
 
     /// <summary>cortex.cs built once for the class, as Nodecraft builds an installed plugin.</summary>
@@ -153,9 +168,14 @@ public sealed class CortexListenerTests(CortexListenerTests.BuiltPlugin plugin) 
 
         public PluginManager Manager { get; }
 
-        public async Task<Engine> EngineAsync(string address, string token = Token, string? credential = "dev", string? workflows = null)
+        public async Task<Engine> EngineAsync(string address, string token = Token, string? credential = "dev", string? workflows = null, string? addressParameter = null)
         {
             var settings = new RunListenerSettings { Enabled = true };
+            if (addressParameter is not null)
+            {
+                settings.Parameters["Address"] = addressParameter;
+            }
+
             if (credential is not null)
             {
                 settings.Credentials["device"] = credential;
@@ -270,6 +290,9 @@ public sealed class CortexListenerTests(CortexListenerTests.BuiltPlugin plugin) 
         private readonly WebApplication _app;
         private readonly Queue<int> _first;
 
+        /// <summary>False: a Cortex whose sign-in is off, which answers a caller with no token.</summary>
+        public bool SignIn { get; set; } = true;
+
         private StandInCortex(WebApplication app, IEnumerable<int> first)
         {
             _app = app;
@@ -295,7 +318,7 @@ public sealed class CortexListenerTests(CortexListenerTests.BuiltPlugin plugin) 
                 lock (cortex.Seen)
                 {
                     cortex.Seen.Add(($"{context.Request.Method} {context.Request.Path}", authorization, body));
-                    status = authorization != $"Bearer {Token}" ? 401 : cortex._first.Count > 0 ? cortex._first.Dequeue() : 200;
+                    status = cortex.SignIn && authorization != $"Bearer {Token}" ? 401 : cortex._first.Count > 0 ? cortex._first.Dequeue() : 200;
                 }
 
                 context.Response.StatusCode = status;
