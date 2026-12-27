@@ -52,6 +52,34 @@ public sealed class RunApiTests(ApiTests.Factory factory) : IClassFixture<ApiTes
     }
 
     [Fact]
+    public async Task A_run_that_names_a_revision_starts_only_while_the_workflow_is_at_it()
+    {
+        var created = await (await _client.PostAsJsonAsync("/api/workflows", Workflow(active: false))).Content.ReadFromJsonAsync<JsonObject>();
+        var id = created!["workflow"]!["id"]!.GetValue<string>();
+
+        var atOne = await _client.PostAsJsonAsync($"/api/workflows/{id}/runs", new JsonObject { ["ifRevision"] = 1 });
+        Assert.Equal(HttpStatusCode.Accepted, atOne.StatusCode);
+        await WaitForRun((await atOne.Content.ReadFromJsonAsync<JsonObject>())!["runId"]!.GetValue<string>());
+
+        // Saved again: the caller's revision is stale, so nothing runs and it is told where the workflow is.
+        var changed = Workflow(active: false);
+        changed["revision"] = 1;
+        changed["name"] = "Changed since";
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/workflows/{id}", changed)).StatusCode);
+
+        var stale = await _client.PostAsJsonAsync($"/api/workflows/{id}/runs", new JsonObject { ["ifRevision"] = 1 });
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        var why = (await stale.Content.ReadFromJsonAsync<JsonObject>())!;
+        Assert.Equal(2, why["currentRevision"]!.GetValue<int>());
+        Assert.Contains("Nothing was run", why["error"]!.GetValue<string>());
+        Assert.Single((await _client.GetFromJsonAsync<JsonArray>($"/api/workflows/{id}/runs"))!);
+
+        // Naming the revision it is at, or none, runs it.
+        Assert.Equal(HttpStatusCode.Accepted, (await _client.PostAsJsonAsync($"/api/workflows/{id}/runs", new JsonObject { ["ifRevision"] = 2 })).StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, (await _client.PostAsJsonAsync($"/api/workflows/{id}/runs", new JsonObject())).StatusCode);
+    }
+
+    [Fact]
     public async Task Invalid_workflows_are_refused_with_issues()
     {
         var workflow = Workflow(active: false);

@@ -14,7 +14,11 @@ public sealed record AdHocRunRequest(
     string? TargetNodeId = null);
 
 /// <summary>Body of <c>POST /api/workflows/{id}/runs</c>.</summary>
-public sealed record SavedRunRequest(string? TriggerNodeId = null, JsonNode? Payload = null, string? TargetNodeId = null);
+/// <param name="IfRevision">
+/// Run only if the saved workflow is at this revision; otherwise nothing runs and the answer is 409 with the revision
+/// it is at. For a caller that looked at the workflow and means that one, not whatever was saved since.
+/// </param>
+public sealed record SavedRunRequest(string? TriggerNodeId = null, JsonNode? Payload = null, string? TargetNodeId = null, int? IfRevision = null);
 
 public sealed record RunStartedResponse(string RunId, IReadOnlyList<ValidationIssue> Issues);
 
@@ -50,6 +54,13 @@ public static class RunApi
             if (workflow is null)
             {
                 return Results.NotFound();
+            }
+
+            // The run below uses the workflow as read here, so what was checked is what runs.
+            if (body?.IfRevision is { } wanted && wanted != workflow.Revision)
+            {
+                return Results.Conflict(new ConflictResponse(
+                    $"The workflow is at revision {workflow.Revision}, not {wanted}: it was saved since. Nothing was run.", workflow.Revision));
             }
 
             return await StartAsync(runs, workflow, new RunRequest
