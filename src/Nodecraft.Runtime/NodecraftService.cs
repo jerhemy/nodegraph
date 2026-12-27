@@ -29,7 +29,11 @@ public sealed record DashboardWorkflow(
     int RunningCount,
     int RunsLast24h,
     int FailedLast24h,
-    DateTimeOffset? NextRunAt);
+    DateTimeOffset? NextRunAt)
+{
+    /// <summary>Where it came from when it wasn't made here (an import, a draft).</summary>
+    public WorkflowOrigin? Origin { get; init; }
+}
 
 public sealed record DashboardTotals(int Workflows, int Active, int Running, int Failing, int RunsLast24h, int FailedLast24h);
 
@@ -108,7 +112,8 @@ public sealed class NodecraftService(
         WorkflowDefinition saved;
         if (string.IsNullOrEmpty(workflow.Id))
         {
-            saved = await workflows.CreateAsync(workflow, ct);
+            // Made here: only an import (WorkflowTransfer) says a workflow came from somewhere else.
+            saved = await workflows.CreateAsync(workflow with { Origin = null }, ct);
         }
         else
         {
@@ -223,7 +228,7 @@ public sealed class NodecraftService(
                 history.Count(r => r.Status is RunStatus.Running or RunStatus.Queued),
                 lastDay.Count,
                 lastDay.Count(r => r.Status == RunStatus.Failed),
-                workflow.Active ? next : null));
+                workflow.Active ? next : null) { Origin = workflow.Origin });
         }
 
         var totals = new DashboardTotals(

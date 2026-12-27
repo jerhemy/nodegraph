@@ -17,6 +17,9 @@ public sealed record WorkflowDefinition
 
     public DateTimeOffset? UpdatedAt { get; init; }
 
+    /// <summary>Where it came from when it wasn't made here (an import, a draft); set at creation, kept across saves.</summary>
+    public WorkflowOrigin? Origin { get; init; }
+
     public WorkflowSettings Settings { get; init; } = new();
 
     public IReadOnlyList<WorkflowNode> Nodes { get; init; } = [];

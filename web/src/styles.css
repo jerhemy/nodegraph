@@ -335,6 +335,26 @@ input[type="checkbox"] { width: auto; accent-color: var(--accent); }
 .run-dialog .required { color: var(--danger); }
 .run-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 
+/* Importing workflow files: one block per file, with what it needs and the credentials to pick. */
+.import-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; }
+.import-item { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+.import-item > header { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.import-item > header .muted { overflow-wrap: anywhere; }
+.import-item .field:last-child { margin-bottom: 0; }
+.import-line { display: flex; align-items: flex-start; gap: 6px; margin: 6px 0 0; }
+.import-line svg { flex: none; margin-top: 2px; }
+.import-line.ok { color: var(--ok); }
+.import-line.danger { color: var(--danger); }
+.import-line.warn { color: var(--warn); }
+.import-line a { color: var(--accent); }
+
+/* A workflow that wasn't made here: said in the workflow's settings pane. */
+.origin-note { border-left: 3px solid var(--border-strong); padding-left: 10px; margin-bottom: 14px; }
+.origin-note.draft { border-left-color: var(--warn); }
+.origin-note p { margin: 4px 0 0; }
+.trigger-chip.origin { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+a.icon-button, a.button { text-decoration: none; color: inherit; }
+
 .issue-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .issue { padding: 6px 8px; border-radius: 6px; font-size: 12px; }
 .issue-error { background: var(--danger-soft); color: var(--danger); }
@@ -464,7 +484,7 @@ a.button.primary { color: var(--accent-text); }
 
 .wf-list { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; }
 .wf-row {
-  display: grid; grid-template-columns: minmax(220px, 2.2fr) 64px minmax(150px, 1.3fr) minmax(120px, 1fr) minmax(90px, 0.8fr) 112px;
+  display: grid; grid-template-columns: minmax(220px, 2.2fr) 64px minmax(150px, 1.3fr) minmax(120px, 1fr) minmax(90px, 0.8fr) 148px;
   align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--border);
 }
 .wf-row:first-child { border-top: 0; }

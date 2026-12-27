@@ -1,4 +1,5 @@
-﻿import { ChevronLeft, CircleAlert, FilePlus, Play, Save, Square, Trash2, TriangleAlert } from 'lucide-react';
+﻿import { ChevronLeft, CircleAlert, Download, FilePlus, Play, Save, Square, Trash2, TriangleAlert } from 'lucide-react';
+import { api } from '../api';
 import type { ValidationIssue } from '../types';
 
 interface ToolbarProps {
@@ -52,6 +53,16 @@ export function Toolbar(props: ToolbarProps) {
       <span className="status" role="status" title={statusText}>{statusText}</span>
 
       <button className="button" onClick={props.onNew} title="New workflow"><FilePlus size={15} /> New</button>
+      {props.currentId ? (
+        <a className="button" href={api.exportUrl(props.currentId)} download aria-label="Export workflow"
+          title={props.dirty
+            ? 'Export the saved version as a file. Save first to include your changes. Credentials are left out.'
+            : 'Export as a file for another Nodecraft. Credentials are left out.'}>
+          <Download size={15} />
+        </a>
+      ) : (
+        <button className="button" disabled title="Save the workflow to export it" aria-label="Export workflow"><Download size={15} /></button>
+      )}
       <button className="button" onClick={props.onDelete} disabled={!props.currentId} title="Delete workflow" aria-label="Delete workflow"><Trash2 size={15} /></button>
       {props.running ? (
         <button className="button run stop" onClick={props.onStop} title="Stop the run"><Square size={14} /> Stop</button>

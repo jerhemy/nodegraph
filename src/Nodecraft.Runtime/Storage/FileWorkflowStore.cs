@@ -3,7 +3,11 @@ using Nodecraft.Workflows;
 
 namespace Nodecraft.Runtime.Storage;
 
-public sealed record WorkflowSummary(string Id, string Name, int Revision, bool Active, DateTimeOffset? UpdatedAt, int NodeCount);
+public sealed record WorkflowSummary(string Id, string Name, int Revision, bool Active, DateTimeOffset? UpdatedAt, int NodeCount)
+{
+    /// <summary>Where it came from when it wasn't made here.</summary>
+    public WorkflowOrigin? Origin { get; init; }
+}
 
 public enum SaveStatus
 {
@@ -54,7 +58,10 @@ public sealed class FileWorkflowStore : IWorkflowStore
             var workflow = await ReadAsync(file, ct);
             if (workflow is not null)
             {
-                summaries.Add(new(workflow.Id, workflow.Name, workflow.Revision, workflow.Active, workflow.UpdatedAt, workflow.Nodes.Count));
+                summaries.Add(new(workflow.Id, workflow.Name, workflow.Revision, workflow.Active, workflow.UpdatedAt, workflow.Nodes.Count)
+                {
+                    Origin = workflow.Origin,
+                });
             }
         }
 
@@ -107,7 +114,8 @@ public sealed class FileWorkflowStore : IWorkflowStore
                 return new(SaveStatus.Conflict, current, current.Revision);
             }
 
-            var saved = workflow with { Revision = current.Revision + 1, UpdatedAt = _time.GetUtcNow() };
+            // Where a workflow came from is set when it is created and can't be changed or dropped by a save.
+            var saved = workflow with { Revision = current.Revision + 1, UpdatedAt = _time.GetUtcNow(), Origin = current.Origin };
             await WriteAsync(saved, ct);
             return new(SaveStatus.Saved, saved);
         }

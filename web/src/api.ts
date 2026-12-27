@@ -1,5 +1,5 @@
 import type {
-  CodeCompletions, CodeDiagnostic, CodeHover, CredentialSummary, CredentialTypeDescriptor, DashboardResponse, NodeDescriptor, PluginCatalog, PluginSource, PluginStatus, SaveCredentialRequest, RunRecord, RunSummary, SaveWorkflowResponse, StartRunOptions, ValidationIssue, WorkflowDefinition, WorkflowSummary,
+  CodeCompletions, CodeDiagnostic, CodeHover, CredentialSummary, CredentialTypeDescriptor, DashboardResponse, ImportCheck, ImportRequest, NodeDescriptor, PluginCatalog, PluginSource, PluginStatus, SaveCredentialRequest, RunRecord, RunSummary, SaveWorkflowResponse, StartRunOptions, UnpackedWorkflowFile, ValidationIssue, WorkflowDefinition, WorkflowFile, WorkflowSummary,
 } from './types';
 
 export class ConflictError extends Error {
@@ -60,6 +60,22 @@ export const api = {
     request<SaveWorkflowResponse>('PUT', `/api/workflows/${encodeURIComponent(workflow.id)}`, workflow),
   deleteWorkflow: (id: string) => request<void>('DELETE', `/api/workflows/${encodeURIComponent(id)}`),
   validate: (workflow: WorkflowDefinition) => request<ValidationIssue[]>('POST', '/api/workflows/validate', workflow),
+
+  /** A link that downloads the saved workflow as a file (no credentials in it). */
+  exportUrl: (id: string) => `/api/workflows/${encodeURIComponent(id)}/export?download=true`,
+  /** A link that downloads several workflows as a zip of such files. */
+  exportZipUrl: (ids: string[]) => `/api/workflows/export?ids=${ids.map(encodeURIComponent).join(',')}`,
+  /** What importing the file would do; saves nothing. */
+  checkImport: (file: WorkflowFile) => request<ImportCheck>('POST', '/api/workflows/import/check', file),
+  /** Saves the file as a new, inactive workflow. */
+  importWorkflow: (body: ImportRequest) => request<SaveWorkflowResponse>('POST', '/api/workflows/import', body),
+  /** The workflow files inside a zip; saves nothing. */
+  unpackWorkflows: async (zip: Blob) => {
+    const response = await fetch('/api/workflows/import/unpack', { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: zip });
+    const body = await response.json().catch(() => undefined);
+    if (!response.ok) throw new Error(typeof body?.error === 'string' ? body.error : `The zip couldn't be read (${response.status}).`);
+    return body as UnpackedWorkflowFile[];
+  },
 
   /** Runs the workflow as given (the editor's current state, saved or not). */
   startRun: (workflow: WorkflowDefinition, options: StartRunOptions = {}) =>

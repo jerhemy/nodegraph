@@ -128,12 +128,22 @@ export interface WorkflowSettings {
   [key: string]: unknown;
 }
 
+/** Where a workflow came from when it wasn't made in this editor. Set by the server; saves can't change it. */
+export interface WorkflowOrigin {
+  kind: 'import' | 'draft';
+  /** Who handed it over, e.g. "Cortex"; absent for a file you imported. */
+  by?: string;
+  at: string;
+  note?: string;
+}
+
 export interface WorkflowDefinition {
   id: string;
   name: string;
   revision: number;
   active: boolean;
   updatedAt?: string;
+  origin?: WorkflowOrigin;
   settings?: WorkflowSettings;
   nodes: WorkflowNode[];
   connections: WorkflowConnection[];
@@ -146,6 +156,62 @@ export interface WorkflowSummary {
   active: boolean;
   updatedAt?: string;
   nodeCount: number;
+  origin?: WorkflowOrigin;
+}
+
+/** One workflow as a file for another Nodecraft: the graph and what it needs, no credential ids or secrets. */
+export interface WorkflowFile {
+  format: string;
+  formatVersion: number;
+  exportedAt?: string;
+  workflow?: { name: string; settings?: WorkflowSettings; nodes: WorkflowNode[]; connections: WorkflowConnection[] };
+  requires?: { type: string; typeVersion: number; plugin?: string; pluginVersion?: string }[];
+  credentials?: { node: string; slot: string; type: string; label?: string }[];
+  extensions?: Record<string, unknown>;
+}
+
+export interface MissingNodeType {
+  type: string;
+  typeVersion: number;
+  plugin?: string;
+  pluginVersion?: string;
+  nodes: string[];
+}
+
+export interface ImportCredential {
+  node: string;
+  nodeName: string;
+  slot: string;
+  type: string;
+  /** The name it had where the file was exported. */
+  label?: string;
+  required: boolean;
+  /** A credential here with the same type and name. */
+  suggested?: string;
+}
+
+/** What importing a file would do; nothing is saved by asking. */
+export interface ImportCheck {
+  name: string;
+  nodeCount: number;
+  canImport: boolean;
+  error?: string;
+  missing: MissingNodeType[];
+  credentials: ImportCredential[];
+  issues: ValidationIssue[];
+}
+
+export interface ImportRequest {
+  file: WorkflowFile;
+  /** Node id, then slot, then one of this server's credential ids. */
+  credentials?: Record<string, Record<string, string>>;
+  name?: string;
+}
+
+export interface UnpackedWorkflowFile {
+  fileName: string;
+  file?: WorkflowFile;
+  error?: string;
 }
 
 export interface ValidationIssue {
@@ -266,6 +332,7 @@ export interface DashboardWorkflow {
   runsLast24h: number;
   failedLast24h: number;
   nextRunAt?: string;
+  origin?: WorkflowOrigin;
 }
 
 export interface DashboardTotals {

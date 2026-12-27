@@ -129,6 +129,12 @@ public static class NodecraftHost
         // Run listeners (plugins told of every finished run) are off unless Nodecraft:Listeners:<id>:Enabled is set.
         builder.Services.AddNodecraftRunListeners(sp => ListenerOptions(sp.GetRequiredService<IConfiguration>()));
         builder.Services.AddSingleton<NodecraftService>();
+        // Workflows as files: out of this Nodecraft and into it.
+        builder.Services.AddSingleton(sp => new WorkflowTransfer(
+            sp.GetRequiredService<IWorkflowStore>(), sp.GetRequiredService<NodeTypeRegistry>(),
+            sp.GetRequiredService<WorkflowValidator>(), sp.GetRequiredService<EncryptedCredentialStore>(),
+            sp.GetRequiredService<FileCredentialProvider>(), sp.GetRequiredService<PluginManager>(),
+            sp.GetRequiredService<TimeProvider>(), StorageJson(sp)));
 
         var app = builder.Build();
         app.MapWebhooks();

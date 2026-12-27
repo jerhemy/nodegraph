@@ -6,6 +6,7 @@ import type {
 } from '../types';
 import { isShown, parameterValue } from '../workflow';
 import { Field } from './Field';
+import { originLabel } from './ImportDialog';
 import { NodeRunSection, RunHistory } from './RunPanel';
 
 export interface IncomingConnection {
@@ -251,6 +252,18 @@ export function WorkflowInspector({ workflow, issues, onChange, onSelectNode, ru
         </div>
       </header>
       <div className="inspector-body">
+        {workflow.origin && (
+          <section className={`origin-note${workflow.origin.kind === 'draft' ? ' draft' : ''}`}>
+            <strong>{originLabel(workflow.origin)}</strong>
+            <span className="muted small"> · {new Date(workflow.origin.at).toLocaleString()}</span>
+            {workflow.origin.note && <p>{workflow.origin.note}</p>}
+            <p className="hint">
+              {workflow.origin.kind === 'draft'
+                ? 'This workflow was written by a program, not by you. Read every node before you switch it on, above all the ones that send, fetch or run something.'
+                : 'This workflow came from a file. Check what its nodes do, and that each has the credential you mean, before you switch it on.'}
+            </p>
+          </section>
+        )}
         <section>
           <div className="field">
             <label htmlFor="wf-tz">Timezone</label>

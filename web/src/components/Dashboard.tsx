@@ -1,7 +1,8 @@
-import { Clock, Copy, FilePlus, Hand, Play, Search, Trash2, Webhook, Workflow } from 'lucide-react';
+import { Clock, Copy, Download, FilePlus, FileUp, Hand, Play, Search, Trash2, Webhook, Workflow } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
-import type { DashboardResponse, DashboardTrigger, DashboardWorkflow, RunSummary } from '../types';
+import type { DashboardResponse, DashboardTrigger, DashboardWorkflow, RunSummary, WorkflowOrigin } from '../types';
+import { ImportDialog, originLabel } from './ImportDialog';
 import { formatDuration, formatWhen } from './RunPanel';
 import { useRunInputs, workflowInputs } from './RunInputs';
 import { TopNav } from './TopNav';
@@ -37,6 +38,17 @@ function TriggerChip({ trigger }: { trigger: DashboardTrigger }) {
   );
 }
 
+/** Marks a workflow that wasn't made here: an import, or a draft a program handed over. */
+function OriginChip({ origin }: { origin: WorkflowOrigin }) {
+  const when = new Date(origin.at).toLocaleString();
+  return (
+    <span className={`trigger-chip ${origin.kind === 'draft' ? 'warn' : 'origin'}`}
+      title={`${originLabel(origin)}, ${when}${origin.note ? `\n${origin.note}` : ''}${origin.kind === 'draft' ? '\nRead it through before you switch it on.' : ''}`}>
+      {originLabel(origin)}
+    </span>
+  );
+}
+
 function RecentRuns({ runs }: { runs: RunSummary[] }) {
   if (runs.length === 0) return <span className="muted small">No runs</span>;
   // Oldest on the left, newest on the right.
@@ -68,6 +80,7 @@ export function Dashboard() {
   const [filter, setFilter] = useState<Filter>('all');
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'error' }>();
   const [busy, setBusy] = useState<string>();
+  const [importing, setImporting] = useState(false);
   const { ask: askInputs, dialog: inputsDialog } = useRunInputs();
 
   const refresh = useCallback(async () => {
@@ -142,7 +155,19 @@ export function Dashboard() {
   return (
     <div className="dashboard">
       {inputsDialog}
+      {importing && (
+        <ImportDialog onClose={(count) => {
+          setImporting(false);
+          if (count > 0) {
+            setNotice({ text: `Imported ${count} workflow${count === 1 ? '' : 's'}, inactive.`, tone: 'ok' });
+            void refresh();
+          }
+        }} />
+      )}
       <TopNav current="workflows">
+        <button className="button" onClick={() => setImporting(true)} aria-label="Import workflows" title="Import workflow files, or a zip of them">
+          <FileUp size={15} /> <span className="hide-narrow">Import</span>
+        </button>
         <a className="button primary" href="#/workflows/new" aria-label="New workflow"><FilePlus size={15} /> <span className="hide-narrow">New workflow</span></a>
       </TopNav>
 
@@ -177,7 +202,7 @@ export function Dashboard() {
           <div className="dash-empty">
             <Workflow size={28} />
             <strong>No workflows yet</strong>
-            <span className="muted">Create one, add a trigger, and connect some nodes.</span>
+            <span className="muted">Create one, add a trigger, and connect some nodes. Or import one from a file.</span>
             <a className="button primary" href="#/workflows/new"><FilePlus size={15} /> New workflow</a>
           </div>
         ) : data && (
@@ -194,6 +219,12 @@ export function Dashboard() {
                   </button>
                 ))}
               </div>
+              {shown.length > 0 && (
+                <a className="button" href={api.exportZipUrl(shown.map((w) => w.id))} download
+                  title="Download the workflows listed below as a zip of workflow files. Credentials are left out.">
+                  <Download size={15} /> Export {shown.length === data.workflows.length ? 'all' : `these ${shown.length}`}
+                </a>
+              )}
             </div>
 
             <div className="wf-list" role="table" aria-label="Workflows">
@@ -216,6 +247,7 @@ export function Dashboard() {
                       {w.triggers.length === 0
                         ? <span className="trigger-chip warn">No trigger</span>
                         : w.triggers.map((t) => <TriggerChip key={t.nodeId} trigger={t} />)}
+                      {w.origin && <OriginChip origin={w.origin} />}
                       <span className="muted small">{w.nodeCount} node{w.nodeCount === 1 ? '' : 's'}</span>
                       {w.errorCount > 0 && <span className="trigger-chip danger">{w.errorCount} problem{w.errorCount === 1 ? '' : 's'}</span>}
                     </div>
@@ -272,6 +304,10 @@ export function Dashboard() {
                     <button className="icon-button" onClick={() => void duplicate(w)} disabled={busy === w.id} title="Duplicate" aria-label={`Duplicate ${w.name}`}>
                       <Copy size={15} />
                     </button>
+                    <a className="icon-button" href={api.exportUrl(w.id)} download
+                      title="Export as a file (saved version, credentials left out)" aria-label={`Export ${w.name}`}>
+                      <Download size={15} />
+                    </a>
                     <button className="icon-button danger" onClick={() => remove(w)} disabled={busy === w.id} title="Delete" aria-label={`Delete ${w.name}`}>
                       <Trash2 size={15} />
                     </button>

@@ -99,6 +99,15 @@ The **Dashboard** (Nodecraft's start page) lists every workflow with its trigger
 
 Expressions go in `{{ }}` and use a small JavaScript-like language: `$json`, `$('Node').item.json`, `.first()`, `.all()`, `$input`, `$itemIndex`, `$now`, `$workflow`, `$execution`, operators, ternaries, `?.`/`??`, arrow functions with `map`/`filter`/`reduce`, and string, `Math`, `JSON` and `Object` helpers. A template that is exactly one `{{ }}` block keeps its type (number, boolean, object); anything else becomes text.
 
+### Export and import
+
+A workflow travels to another Nodecraft as a file (`Name.workflow.json`). In the web editor: *Export* on a workflow's row or in its toolbar, *Export all* (or the ones your search and filter show) for a zip of files, and *Import* on the Workflows page, which takes files or such a zip.
+
+- **What is in a file:** the graph (nodes, their settings and values, connections, the workflow's settings) and what it needs: every node type, with the plugin that provides it. **Not in it:** the workflow's id, whether it was active, any credential's id or secret (only each credential's kind and name), and no plugin code. Values you typed into a node (a URL, a header, a command) are exported as they are, so don't type a secret into a node: use a credential.
+- **Importing** checks the file first: a node type that isn't installed is named with its plugin and the import is refused until you install it; each credential the workflow used is listed for you to pick one of yours (one with the same kind and name is suggested), or to pick later in the editor.
+- **How it arrives:** always as a new workflow (never over an existing one; a taken name gets "(imported)"), always inactive, and marked *Imported* on the Workflows page and in the workflow's settings. The mark is set by the import and a save can't change or remove it. Read what its nodes do before you switch it on.
+- **From another program:** `GET /api/workflows/{id}/export` (add `?download=true` for a file name), `GET /api/workflows/export?ids=a,b` (a zip), `POST /api/workflows/import/check` (the file as the body: what is missing and which credentials to pick; saves nothing), `POST /api/workflows/import` (`{ "file": …, "credentials": { "<node id>": { "<slot>": "<credential id>" } }, "name": …, "origin": { "kind": "draft", "by": "…", "note": "…" } }`; the last three optional), and `POST /api/workflows/import/unpack` (a zip as the body: its files, read and handed back). A program that hands over a workflow it wrote says so with `origin.kind` `draft`: it arrives the same way, marked as a draft by that program. A file's `extensions` object is for other programs' own additions; Nodecraft accepts and ignores it.
+
 ### Editing
 
 - **Add nodes** by dragging them from the palette onto the canvas, or by clicking one (it lands in the middle of the view). Search filters the palette; Enter adds the first match.
@@ -289,4 +298,4 @@ Unpack it anywhere and run `Nodecraft.exe` (Windows) or `./Nodecraft` (Linux, ma
 
 ## Not built yet
 
-In the app: a full run log view, undo/redo, copy/paste, box selection, and a macOS `.app` bundle. Also: generating SSH key pairs, publishing the SDK to NuGet, the Pi agents (the engine already runs every node through `INodeDispatcher`), retrying a failed run from the failed node, pinned data, and the *Route* error policy (it behaves like *Continue*).
+In the app: export and import of workflow files (the web editor and the REST API have them), a full run log view, undo/redo, copy/paste, box selection, and a macOS `.app` bundle. Also: generating SSH key pairs, publishing the SDK to NuGet, the Pi agents (the engine already runs every node through `INodeDispatcher`), retrying a failed run from the failed node, pinned data, and the *Route* error policy (it behaves like *Continue*).
