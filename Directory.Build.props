@@ -6,8 +6,8 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
 
-    <Authors>Nodecraft</Authors>
-    <Product>Nodecraft</Product>
+    <Authors>NodeGraph</Authors>
+    <Product>NodeGraph</Product>
     <VersionPrefix>0.1.0</VersionPrefix>
   </PropertyGroup>
 </Project>

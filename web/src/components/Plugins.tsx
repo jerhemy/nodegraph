@@ -112,7 +112,7 @@ function PluginCard({ plugin, busy, onApprove, onRebuild }: {
           <div>
             <h4>Packages</h4>
             {plugin.packages.length === 0 ? (
-              <p className="muted small">None besides the Nodecraft SDK.</p>
+              <p className="muted small">None besides the NodeGraph SDK.</p>
             ) : (
               <div className="wf-meta">
                 {plugin.packages.map((p) => (
@@ -251,7 +251,7 @@ export function Plugins({ browse = false }: { browse?: boolean }) {
               onApprove={() => {
                 const tools = p.tools.filter((t) => !t.approved);
                 if (tools.length > 0 && !window.confirm(
-                  `Approve ${p.title ?? p.name}? Nodecraft will download and run these programs:\n\n`
+                  `Approve ${p.title ?? p.name}? NodeGraph will download and run these programs:\n\n`
                   + tools.map((t) => `• ${t.name} ${t.version}\n  ${t.url}`).join('\n')
                   + '\n\nEach download is checked against the SHA-256 the plugin pinned. Only approve tools from sources you trust.',
                 )) {

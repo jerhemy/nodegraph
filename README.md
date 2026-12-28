@@ -1,45 +1,45 @@
-# Nodecraft
+# NodeGraph
 
 Build and run node-based workflows, written in C#: typed nodes defined with attributes, item-based data flow, schedules, webhooks and plugins. It comes as two apps on one shared runtime:
 
-- **Nodecraft Desktop** (`src/Nodecraft.Desktop`): a native editor. Everything runs inside the app.
-- **Nodecraft Server** (`src/Nodecraft.Server`): a web server with a REST API and a browser-based editor (`web/`), for a machine you reach over the network.
+- **NodeGraph Desktop** (`src/NodeGraph.Desktop`): a native editor. Everything runs inside the app.
+- **NodeGraph Server** (`src/NodeGraph.Server`): a web server with a REST API and a browser-based editor (`web/`), for a machine you reach over the network.
 
 Design: [docs/design/01-contracts.md](docs/design/01-contracts.md)
 
-Plugins (SSH, LLM Chat, Read/Write File, yt-dlp and more) live in their own repository, [nodecraft-plugins](https://github.com/jerhemy/nodecraft-plugins), and are installed from the app's **Plugins → Browse**.
+Plugins (SSH, LLM Chat, Read/Write File, yt-dlp and more) live in their own repository, [nodegraph-plugins](https://github.com/jerhemy/nodegraph-plugins), and are installed from the app's **Plugins → Browse**.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `src/Nodecraft.Desktop` | The desktop app: a native editor (Avalonia) with the canvas, palette, inspector and run results. Runs Nodecraft in-process. |
-| `src/Nodecraft.Server` | The web server: the REST API (`/api/...`) over `NodecraftService`, and it serves the web editor. |
-| `web/` | The web editor (React + Vite), served by `Nodecraft.Server`. |
-| `src/Nodecraft.Runtime` | Nodecraft's runtime, shared by both apps: `NodecraftHost` (builds everything), `NodecraftService` (workflows, runs, activation, dashboard, credentials, plugins), JSON file storage, the plugin manager and the webhook listener. |
-| `src/Nodecraft.Abstractions` | Node SDK: attributes, `NodeBase`/`TriggerBase`, items, descriptors. Ships the source generator. |
-| `src/Nodecraft.Abstractions.Generators` | Source generator: descriptors, port properties, item binding, `DN0001`–`DN0009` diagnostics. |
-| `src/Nodecraft.Nodes.Core` | Built-in nodes (triggers, If/Merge/Wait/Stop and Error, item shaping and sorting, JSON tools, Hash/Encode, HTTP Request, Template). |
-| `src/Nodecraft.Workflows` | Workflow definition model, node type registry, validator. |
-| `src/Nodecraft.Engine` | Executor, `{{ }}` expressions, run service, cron scheduler, node dispatcher. |
+| `src/NodeGraph.Desktop` | The desktop app: a native editor (Avalonia) with the canvas, palette, inspector and run results. Runs NodeGraph in-process. |
+| `src/NodeGraph.Server` | The web server: the REST API (`/api/...`) over `NodeGraphService`, and it serves the web editor. |
+| `web/` | The web editor (React + Vite), served by `NodeGraph.Server`. |
+| `src/NodeGraph.Runtime` | NodeGraph's runtime, shared by both apps: `NodeGraphHost` (builds everything), `NodeGraphService` (workflows, runs, activation, dashboard, credentials, plugins), JSON file storage, the plugin manager and the webhook listener. |
+| `src/NodeGraph.Abstractions` | Node SDK: attributes, `NodeBase`/`TriggerBase`, items, descriptors. Ships the source generator. |
+| `src/NodeGraph.Abstractions.Generators` | Source generator: descriptors, port properties, item binding, `DN0001`–`DN0009` diagnostics. |
+| `src/NodeGraph.Nodes.Core` | Built-in nodes (triggers, If/Merge/Wait/Stop and Error, item shaping and sorting, JSON tools, Hash/Encode, HTTP Request, Template). |
+| `src/NodeGraph.Workflows` | Workflow definition model, node type registry, validator. |
+| `src/NodeGraph.Engine` | Executor, `{{ }}` expressions, run service, cron scheduler, node dispatcher. |
 | `plugins/` | The plugins folder when running from source (not in git): plugins you install or write land here. |
 | `tools/` | `gen-icons.mjs` regenerates the app's icons from Lucide (`cd tools; npm install; node gen-icons.mjs`). |
 
 ## Run it
 
-Requirements: the [.NET 10 SDK](https://dot.net) (not just the runtime: Nodecraft compiles plugins itself).
+Requirements: the [.NET 10 SDK](https://dot.net) (not just the runtime: NodeGraph compiles plugins itself).
 
 Desktop app:
 
 ```powershell
-dotnet run --project src/Nodecraft.Desktop
+dotnet run --project src/NodeGraph.Desktop
 ```
 
 Web server (also needs Node.js to build the editor), then open http://localhost:5180:
 
 ```powershell
 cd web; npm ci; npm run build; cd ..
-dotnet run --project src/Nodecraft.Server --launch-profile http
+dotnet run --project src/NodeGraph.Server --launch-profile http
 ```
 
 While working on the editor, run `npm run dev` in `web/` as well and open http://localhost:5173 instead: Vite reloads on save and proxies `/api` and `/hooks` to the server.
@@ -50,18 +50,18 @@ Web server in Docker (needs only Docker; the image builds the editor and the ser
 docker compose up -d --build
 ```
 
-- **Data** lives in two volumes: `nodecraft-data` (`/data`: workflows, runs, credentials and their keys, plugin builds and their NuGet packages) and `nodecraft-plugins` (`/plugins`), which holds the plugins you install from *Plugins → Browse* or write yourself. File nodes put relative paths in `/data/files` (`Nodecraft__FilesPath`), as the app's own folder isn't writable.
-- **Only this computer** can reach it by default, because Nodecraft has no sign-in and anyone who can open it can run workflows and write plugins. To open it to a network you trust, put `NODECRAFT_BIND=0.0.0.0` in a `.env` file next to `compose.yaml`. `NODECRAFT_PORT` changes the port, `TZ` the container's timezone.
-- **Editing plugins on the host:** replace the `nodecraft-plugins` volume with a folder, e.g. `./plugins:/plugins` (see `compose.yaml`).
-- The image is the .NET SDK, not just the runtime, because Nodecraft compiles plugins itself, plus `xz-utils` so it can unpack `.tar.xz` tool downloads. It runs as an unprivileged user (uid 1654).
+- **Data** lives in two volumes: `nodegraph-data` (`/data`: workflows, runs, credentials and their keys, plugin builds and their NuGet packages) and `nodegraph-plugins` (`/plugins`), which holds the plugins you install from *Plugins → Browse* or write yourself. File nodes put relative paths in `/data/files` (`NodeGraph__FilesPath`), as the app's own folder isn't writable.
+- **Only this computer** can reach it by default, because NodeGraph has no sign-in and anyone who can open it can run workflows and write plugins. To open it to a network you trust, put `NODEGRAPH_BIND=0.0.0.0` in a `.env` file next to `compose.yaml`. `NODEGRAPH_PORT` changes the port, `TZ` the container's timezone.
+- **Editing plugins on the host:** replace the `nodegraph-plugins` volume with a folder, e.g. `./plugins:/plugins` (see `compose.yaml`).
+- The image is the .NET SDK, not just the runtime, because NodeGraph compiles plugins itself, plus `xz-utils` so it can unpack `.tar.xz` tool downloads. It runs as an unprivileged user (uid 1654).
 
 Both apps listen on port 5180 for webhooks (the desktop app falls back to a free port when 5180 is taken).
 
 **Where data lives:**
-- Running from source, **both apps** use the repository's `src/Nodecraft.Server/data` and `plugins/`. Don't run both at once against it: each would run the active workflows' schedules.
+- Running from source, **both apps** use the repository's `src/NodeGraph.Server/data` and `plugins/`. Don't run both at once against it: each would run the active workflows' schedules.
 - The **released web server** uses `data/` and `plugins/` in the folder it runs from.
-- The **released desktop app** uses a per-user folder: `%LOCALAPPDATA%\Nodecraft` on Windows, `~/.local/share/Nodecraft` on Linux, `~/Library/Application Support/Nodecraft` on macOS, holding `data/` and `plugins/`.
-- Override either with the environment variables `Nodecraft__DataPath` and `Nodecraft__PluginsPath`, or put settings in a JSON file and point `NODECRAFT_SETTINGS` at it, e.g. `{ "Urls": "http://0.0.0.0:8080" }`.
+- The **released desktop app** uses a per-user folder: `%LOCALAPPDATA%\NodeGraph` on Windows, `~/.local/share/NodeGraph` on Linux, `~/Library/Application Support/NodeGraph` on macOS, holding `data/` and `plugins/`.
+- Override either with the environment variables `NodeGraph__DataPath` and `NodeGraph__PluginsPath`, or put settings in a JSON file and point `NODEGRAPH_SETTINGS` at it, e.g. `{ "Urls": "http://0.0.0.0:8080" }`.
 
 Hover over the status text in the toolbar to see which data folder is in use.
 
@@ -69,9 +69,9 @@ Hover over the status text in the toolbar to see which data folder is in use.
 
 - **Manual:** *Run* (Ctrl+Enter) runs the editor's current state, saved or not. *Run to here* on a selected node runs only that node and what it depends on. Node cards show their status and how many items each output produced, and wires show how many items passed through. Select a node to see its output, input and logs.
 - **Schedule:** switch the workflow on with *Active* on the Dashboard (or tick *Active* in the editor's workflow panel and save). Schedule triggers then fire on their cron (5 fields, or 6 with seconds; IANA timezone).
-- **Webhook:** an *active*, saved workflow with a Webhook trigger answers at `http://<this computer>:5180/hooks/{workflowId}/{path}`; the workflow panel shows the full address. The request becomes one item: `{ method, path, query, headers, body }`. With *Respond: when finished* the response is the workflow's result (see below); a workflow without a *Workflow Output* node responds with the output of the node that finished last. This is the only thing Nodecraft listens for on the network. If port 5180 is taken, webhooks only work on this computer and the status bar says so.
+- **Webhook:** an *active*, saved workflow with a Webhook trigger answers at `http://<this computer>:5180/hooks/{workflowId}/{path}`; the workflow panel shows the full address. The request becomes one item: `{ method, path, query, headers, body }`. With *Respond: when finished* the response is the workflow's result (see below); a workflow without a *Workflow Output* node responds with the output of the node that finished last. This is the only thing NodeGraph listens for on the network. If port 5180 is taken, webhooks only work on this computer and the status bar says so.
 - **From another program:** `POST /api/workflows/{id}/runs` (body `{ "payload": … }`, optional) starts a run and returns `{ runId }` straight away. Add `"ifRevision": 7` to run it only if the saved workflow is still at that revision (otherwise 409 with `currentRevision`, and nothing runs). `GET /api/runs/{runId}/result` returns `{ runId, status, result, error }`; add `?wait=30` to hold the request until the run finishes or 30 seconds pass (at most 120), then check `status`. `GET /api/runs/{runId}` has the full record, with every node's items and logs.
-- **Plugin triggers:** a trigger from a plugin (the Slack plugin's *Slack Message*, for example) runs for as long as its workflow is *active*: Nodecraft starts its loop when you activate the workflow, and stops it when you deactivate or delete the workflow. It restarts the loop when you change the trigger's settings or credential, or when its plugin is updated. Other edits leave it running, and new runs use the saved workflow. A trigger that fails is restarted after 5 seconds, then up to every 5 minutes; the log says why. These runs show as *trigger* runs.
+- **Plugin triggers:** a trigger from a plugin (the Slack plugin's *Slack Message*, for example) runs for as long as its workflow is *active*: NodeGraph starts its loop when you activate the workflow, and stops it when you deactivate or delete the workflow. It restarts the loop when you change the trigger's settings or credential, or when its plugin is updated. Other edits leave it running, and new runs use the saved workflow. A trigger that fails is restarted after 5 seconds, then up to every 5 minutes; the log says why. These runs show as *trigger* runs.
 
 ### Getting results back
 
@@ -79,34 +79,34 @@ Put a **Workflow Output** node (under *Flow*) where the workflow's answer is. Wh
 
 ### Keeping it running
 
-Schedules and webhooks run while Nodecraft runs, so it lives in the **system tray** (the menu bar on macOS). The first time you close the window, Nodecraft asks whether to keep running there or quit, and remembers. The tray icon's menu has *Open Nodecraft*, *Dashboard*, how many workflows are active and when the next one runs, *Keep running when the window is closed* (to change your answer), *Start Nodecraft when you sign in*, and *Quit Nodecraft*, which stops schedules, webhooks and any running workflows. Unsaved edits stay in the hidden window; quitting asks about them.
+Schedules and webhooks run while NodeGraph runs, so it lives in the **system tray** (the menu bar on macOS). The first time you close the window, NodeGraph asks whether to keep running there or quit, and remembers. The tray icon's menu has *Open NodeGraph*, *Dashboard*, how many workflows are active and when the next one runs, *Keep running when the window is closed* (to change your answer), *Start NodeGraph when you sign in*, and *Quit NodeGraph*, which stops schedules, webhooks and any running workflows. Unsaved edits stay in the hidden window; quitting asks about them.
 
-Only one Nodecraft runs per data folder, so schedules never fire twice: opening Nodecraft again brings the running one's window back. That's also the way back on Linux desktops that don't show tray icons (GNOME without the AppIndicator extension).
+Only one NodeGraph runs per data folder, so schedules never fire twice: opening NodeGraph again brings the running one's window back. That's also the way back on Linux desktops that don't show tray icons (GNOME without the AppIndicator extension).
 
-**Start Nodecraft when you sign in** (in the tray menu) starts it in the tray, without opening the window, so schedules keep running after a restart. It also turns on keeping Nodecraft running when the window is closed. It uses each system's own per-user startup list, so it needs no admin rights, and it shows up there where you can also turn it off:
+**Start NodeGraph when you sign in** (in the tray menu) starts it in the tray, without opening the window, so schedules keep running after a restart. It also turns on keeping NodeGraph running when the window is closed. It uses each system's own per-user startup list, so it needs no admin rights, and it shows up there where you can also turn it off:
 
 | System | Entry |
 |---|---|
-| Windows | `Nodecraft` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; listed in Task Manager's *Startup apps* |
-| macOS | `~/Library/LaunchAgents/app.nodecraft.plist` |
-| Linux | `~/.config/autostart/nodecraft.desktop` (GNOME, KDE, XFCE, the Raspberry Pi desktop and others) |
+| Windows | `NodeGraph` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; listed in Task Manager's *Startup apps* |
+| macOS | `~/Library/LaunchAgents/app.nodegraph.plist` |
+| Linux | `~/.config/autostart/nodegraph.desktop` (GNOME, KDE, XFCE, the Raspberry Pi desktop and others) |
 
-The entry starts Nodecraft with `--minimized`. If you move or update Nodecraft, the entry follows the copy you open next.
+The entry starts NodeGraph with `--minimized`. If you move or update NodeGraph, the entry follows the copy you open next.
 
 ### Dashboard
 
-The **Dashboard** (Nodecraft's start page) lists every workflow with its triggers, an *Active* switch, its last run, a strip of recent runs (oldest on the left), and when it runs next, with totals across the top: active workflows, runs and failures in the last 24 hours, and how many workflows' last run failed. Search by name or trigger, or filter to active, inactive or failing workflows. Click a workflow to open it in the editor, or a run to show it on the canvas. *Run*, *Duplicate* and *Delete* are on each row. A workflow with problems can't be activated or run. The page refreshes every few seconds.
+The **Dashboard** (NodeGraph's start page) lists every workflow with its triggers, an *Active* switch, its last run, a strip of recent runs (oldest on the left), and when it runs next, with totals across the top: active workflows, runs and failures in the last 24 hours, and how many workflows' last run failed. Search by name or trigger, or filter to active, inactive or failing workflows. Click a workflow to open it in the editor, or a run to show it on the canvas. *Run*, *Duplicate* and *Delete* are on each row. A workflow with problems can't be activated or run. The page refreshes every few seconds.
 
 Expressions go in `{{ }}` and use a small JavaScript-like language: `$json`, `$('Node').item.json`, `.first()`, `.all()`, `$input`, `$itemIndex`, `$now`, `$workflow`, `$execution`, operators, ternaries, `?.`/`??`, arrow functions with `map`/`filter`/`reduce`, and string, `Math`, `JSON` and `Object` helpers. A template that is exactly one `{{ }}` block keeps its type (number, boolean, object); anything else becomes text.
 
 ### Export and import
 
-A workflow travels to another Nodecraft as a file (`Name.workflow.json`). In the web editor: *Export* on a workflow's row or in its toolbar, *Export all* (or the ones your search and filter show) for a zip of files, and *Import* on the Workflows page, which takes files or such a zip.
+A workflow travels to another NodeGraph as a file (`Name.workflow.json`). In the web editor: *Export* on a workflow's row or in its toolbar, *Export all* (or the ones your search and filter show) for a zip of files, and *Import* on the Workflows page, which takes files or such a zip.
 
 - **What is in a file:** the graph (nodes, their settings and values, connections, the workflow's settings) and what it needs: every node type, with the plugin that provides it. **Not in it:** the workflow's id, whether it was active, any credential's id or secret (only each credential's kind and name), and no plugin code. Values you typed into a node (a URL, a header, a command) are exported as they are, so don't type a secret into a node: use a credential.
 - **Importing** checks the file first: a node type that isn't installed is named with its plugin and the import is refused until you install it; each credential the workflow used is listed for you to pick one of yours (one with the same kind and name is suggested), or to pick later in the editor.
 - **How it arrives:** always as a new workflow (never over an existing one; a taken name gets "(imported)"), always inactive, and marked *Imported* on the Workflows page and in the workflow's settings. The mark is set by the import and a save can't change or remove it. Read what its nodes do before you switch it on.
-- **From another program:** `GET /api/workflows/{id}/export` (add `?download=true` for a file name), `GET /api/workflows/export?ids=a,b` (a zip), `POST /api/workflows/import/check` (the file as the body: what is missing and which credentials to pick; saves nothing), `POST /api/workflows/import` (`{ "file": …, "credentials": { "<node id>": { "<slot>": "<credential id>" } }, "name": …, "origin": { "kind": "draft", "by": "…", "note": "…" } }`; the last three optional), and `POST /api/workflows/import/unpack` (a zip as the body: its files, read and handed back). A program that hands over a workflow it wrote says so with `origin.kind` `draft`: it arrives the same way, marked as a draft by that program. A file's `extensions` object is for other programs' own additions; Nodecraft accepts and ignores it.
+- **From another program:** `GET /api/workflows/{id}/export` (add `?download=true` for a file name), `GET /api/workflows/export?ids=a,b` (a zip), `POST /api/workflows/import/check` (the file as the body: what is missing and which credentials to pick; saves nothing), `POST /api/workflows/import` (`{ "file": …, "credentials": { "<node id>": { "<slot>": "<credential id>" } }, "name": …, "origin": { "kind": "draft", "by": "…", "note": "…" } }`; the last three optional), and `POST /api/workflows/import/unpack` (a zip as the body: its files, read and handed back). A program that hands over a workflow it wrote says so with `origin.kind` `draft`: it arrives the same way, marked as a draft by that program. A file's `extensions` object is for other programs' own additions; NodeGraph accepts and ignores it.
 
 ### Editing
 
@@ -138,9 +138,9 @@ Each node's *Last run* section shows its status, time taken and attempts, its ou
 
 ## Plugins
 
-Nodes don't have to be built in. Nodecraft loads plugins from its plugins folder (see *Where data lives*). Each plugin loads in its own isolated load context, so a plugin's NuGet packages don't clash with Nodecraft's or with other plugins'.
+Nodes don't have to be built in. NodeGraph loads plugins from its plugins folder (see *Where data lives*). Each plugin loads in its own isolated load context, so a plugin's NuGet packages don't clash with NodeGraph's or with other plugins'.
 
-**No restarts.** Nodecraft watches the plugins folder:
+**No restarts.** NodeGraph watches the plugins folder:
 - **Add** a plugin, or approve its packages, and its nodes appear in the palette within a few seconds.
 - **Save a change** and the new version replaces the old one's node types. Runs already in progress finish on the version they started with.
 - **Delete** a plugin and its node types are removed. Workflows that use them then show the node as missing.
@@ -149,19 +149,19 @@ If a new version fails to build or load, the previous version keeps serving, and
 
 The **Plugins** page (in the toolbar) lists every installed plugin, by its title (or its file name without one), with its state (loaded, needs approval, building, failed), version, when it was built and loaded, the nodes it adds, its packages and what they bring in, its tools and whether they're downloaded, and any compile errors and warnings. *Open plugins folder* opens it in your file manager.
 
-**Old versions are freed.** Each version loads into an unloadable context. When a version is replaced or removed, it's unloaded and freed from memory once nothing uses it, usually within a couple of seconds; then its build folder is deleted. A run that started on the old version keeps it alive until it finishes, and the log warns if one stays in memory for more than a minute. Freeing relies on System.Text.Json's cache-reset handler (the one hot reload uses); if a runtime ever lacks it, Nodecraft logs a warning at startup and old versions stay in memory until a restart.
+**Old versions are freed.** Each version loads into an unloadable context. When a version is replaced or removed, it's unloaded and freed from memory once nothing uses it, usually within a couple of seconds; then its build folder is deleted. A run that started on the old version keeps it alive until it finishes, and the log warns if one stays in memory for more than a minute. Freeing relies on System.Text.Json's cache-reset handler (the one hot reload uses); if a runtime ever lacks it, NodeGraph logs a warning at startup and old versions stay in memory until a restart.
 
-**Single-file plugins** are one `.cs` file (a .NET 10 file-based app) that Nodecraft compiles itself. The directives at the top are the plugin's manifest:
+**Single-file plugins** are one `.cs` file (a .NET 10 file-based app) that NodeGraph compiles itself. The directives at the top are the plugin's manifest:
 
 ```csharp
-#:package Nodecraft.Abstractions@0.1.0   // the SDK version it was written for (provided by Nodecraft)
+#:package NodeGraph.Abstractions@0.1.0   // the SDK version it was written for (provided by NodeGraph)
 #:package SSH.NET@2026.0.0             // NuGet packages, exact versions
 #:tool ffmpeg@7.1 linux-x64 https://example.com/ffmpeg-7.1-linux64.tar.xz sha256:<64 hex digits> ffmpeg-7.1-linux64/bin/ffmpeg
 #:property Title=SSH Command               // the name lists show; the file name stays the plugin's id
 #:property Version=0.1.0
 #:property Description=Runs shell commands on remote machines over SSH.
 
-using Nodecraft.Abstractions;
+using NodeGraph.Abstractions;
 
 [Node("ssh.command", "SSH Command", Category = "Network")]
 public sealed partial class SshCommandNode : NodeBase { /* … */ }
@@ -171,36 +171,36 @@ public sealed partial class SshCommandNode : NodeBase { /* … */ }
 - **Tools** are programs a plugin runs, such as yt-dlp or ffmpeg. Each `#:tool` line pins one download: `#:tool <name>@<version> <platform> <https URL> sha256:<hash> [path inside the archive]`.
   - **Platforms:** one line per platform it's available for: `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `linux-musl-x64`, `linux-musl-arm64`, `osx-x64`, `osx-arm64`, or `any`. The server uses the line for its own platform; a tool with no line for it is listed as unavailable, and the plugin has to do without it.
   - **Checked:** a download whose SHA-256 doesn't match is deleted and the plugin isn't loaded. Approval is for that exact URL and hash, so changing either needs approving again.
-  - **Unpacked:** `.zip`, `.tar.gz` and `.tar` archives are unpacked by Nodecraft; `.tar.xz` uses the system's `tar`. Anything else is kept as a single file under its own name. On Linux and macOS the program is marked executable.
+  - **Unpacked:** `.zip`, `.tar.gz` and `.tar` archives are unpacked by NodeGraph; `.tar.xz` uses the system's `tar`. Anything else is kept as a single file under its own name. On Linux and macOS the program is marked executable.
   - **Isolated:** tools go in `data/plugin-tools/<plugin>/<tool>/<version>-<hash>/`, never on the PATH. A node finds its tool with `ToolPath("ffmpeg")`, which is null when there's no download for this platform; other code in the plugin can use `PluginTools.Find(assembly, name)`.
-  - **Removed with the plugin:** deleting the plugin deletes its tools, and changing a tool's version deletes the old download once the new one is in use. A tool that's still running when its plugin is deleted is removed the next time Nodecraft starts.
-  - **CLI builds:** the `dotnet` CLI doesn't know `#:tool`, so `dotnet build plugin.cs` stops at that line. Nodecraft and the IDE project skip it.
-- **Built against Nodecraft's own SDK.** Plugins compile against the app's own `Nodecraft.Abstractions` and code generator, so a plugin can't drift from Nodecraft's types. A plugin written for an incompatible SDK version (another major version, or another minor version while on 0.x) is refused with a clear message.
+  - **Removed with the plugin:** deleting the plugin deletes its tools, and changing a tool's version deletes the old download once the new one is in use. A tool that's still running when its plugin is deleted is removed the next time NodeGraph starts.
+  - **CLI builds:** the `dotnet` CLI doesn't know `#:tool`, so `dotnet build plugin.cs` stops at that line. NodeGraph and the IDE project skip it.
+- **Built against NodeGraph's own SDK.** Plugins compile against the app's own `NodeGraph.Abstractions` and code generator, so a plugin can't drift from NodeGraph's types. A plugin written for an incompatible SDK version (another major version, or another minor version while on 0.x) is refused with a clear message.
 - **Isolated builds.** Each plugin builds in `data/plugin-builds/<name>/`:
   - It ignores the MSBuild and NuGet settings of folders above it, and your user-level NuGet feeds.
-  - It restores only from nuget.org, or the feeds in `Nodecraft:Plugins:PackageSources`.
+  - It restores only from nuget.org, or the feeds in `NodeGraph:Plugins:PackageSources`.
   - It never downloads the AOT compiler package.
 - **Locked and cached.** NuGet's lock file (`packages.lock.json`) records every resolved package with its hash. Later builds restore exactly those packages until the plugin's `#:package` lines change; *Rebuild* re-resolves them. Builds are cached by the file's contents, so a restart doesn't recompile.
 - **Errors point at your file**, for example `ssh.cs:12:26 CS1061 …`, on the Plugins page, with the build output when that helps.
 - **Requirements:** the .NET SDK, not just the runtime. A plugin is a single file: `#:project` and other SDKs aren't supported.
 
-**Folder plugins** are still supported: a sub-folder holding the build output of a project with `EnableDynamicLoading`. Use one for plugins that need more than one file. Nodecraft loads a copy (in `data/plugin-builds/_folders/`), so you can overwrite the folder's files while it runs.
+**Folder plugins** are still supported: a sub-folder holding the build output of a project with `EnableDynamicLoading`. Use one for plugins that need more than one file. NodeGraph loads a copy (in `data/plugin-builds/_folders/`), so you can overwrite the folder's files while it runs.
 
 ### Plugin repository
 
-Plugins are shared through GitHub repositories, by default [jerhemy/nodecraft-plugins](https://github.com/jerhemy/nodecraft-plugins). Each top-level folder there is one plugin: its `<name>.cs` file and a `README.md`. **Plugins → Browse** (web and desktop) lists them with their version, summary (the README's first paragraph), packages and tools:
+Plugins are shared through GitHub repositories, by default [jerhemy/nodegraph-plugins](https://github.com/jerhemy/nodegraph-plugins). Each top-level folder there is one plugin: its `<name>.cs` file and a `README.md`. **Plugins → Browse** (web and desktop) lists them with their version, summary (the README's first paragraph), packages and tools:
 
 - **Search** matches every word against the name, description and README.
-- **Install** copies the `.cs` file into your plugins folder, where it builds, or waits for approval if it has `#:package` or `#:tool` lines, like any other plugin. You confirm first: a plugin is code that runs inside Nodecraft.
+- **Install** copies the `.cs` file into your plugins folder, where it builds, or waits for approval if it has `#:package` or `#:tool` lines, like any other plugin. You confirm first: a plugin is code that runs inside NodeGraph.
 - **Update** appears when the repository's file differs from yours. It replaces your copy, including your own changes to it.
-- **More repositories:** `Nodecraft:Plugins:Repositories` is a list of `owner/name`, `owner/name@branch` or `https://github.com/...` addresses (environment variables `Nodecraft__Plugins__Repositories__0`, `__1` and so on). It replaces the default, so list it too if you want to keep it.
-- **GitHub limits:** Nodecraft reads each repository with two GitHub API calls and caches the result for 10 minutes; files come from `raw.githubusercontent.com`. Without a token GitHub allows 60 API calls an hour per address. `Nodecraft:Plugins:GitHubToken` (a token that can read the repository) raises that and reaches private repositories.
+- **More repositories:** `NodeGraph:Plugins:Repositories` is a list of `owner/name`, `owner/name@branch` or `https://github.com/...` addresses (environment variables `NodeGraph__Plugins__Repositories__0`, `__1` and so on). It replaces the default, so list it too if you want to keep it.
+- **GitHub limits:** NodeGraph reads each repository with two GitHub API calls and caches the result for 10 minutes; files come from `raw.githubusercontent.com`. Without a token GitHub allows 60 API calls an hour per address. `NodeGraph:Plugins:GitHubToken` (a token that can read the repository) raises that and reaches private repositories.
 
 What each plugin does is in its README there: SSH Command, LLM Chat (OpenAI-compatible endpoints), Read File and Write File, and yt-dlp (video and audio downloads; its tools are yt-dlp, ffmpeg and Deno).
 
 ### Writing plugins
 
-**In the app.** *New plugin* on the Plugins page (desktop and web) starts from a working template; *Edit* opens an existing single-file plugin. The editor checks the code as you type against this Nodecraft's own SDK and node generator, so it knows `Nodecraft.Abstractions`, the generated port properties and the `DN` diagnostics without a build:
+**In the app.** *New plugin* on the Plugins page (desktop and web) starts from a working template; *Edit* opens an existing single-file plugin. The editor checks the code as you type against this NodeGraph's own SDK and node generator, so it knows `NodeGraph.Abstractions`, the generated port properties and the `DN` diagnostics without a build:
 
 - **Errors and warnings** are underlined, and listed under the editor with links to their lines. Problems only the build finds (package restore, for example) are listed there too.
 - **Completion** as you type, after `.`, or with Ctrl+Space; **hover** shows a symbol's signature and documentation.
@@ -211,16 +211,16 @@ The language service is Roslyn, running inside the app (desktop) or the server (
 
 **In an IDE.** The SDK isn't on NuGet yet, so an IDE can't resolve a lone plugin file by itself. Two ways around that:
 
-- **The plugin repository:** clone [nodecraft-plugins](https://github.com/jerhemy/nodecraft-plugins) next to this repository and open its `Nodecraft.Plugins.slnx` in Rider or Visual Studio. Its project compiles every plugin against this repository's SDK project and node generator, and restores the packages their `#:package` lines ask for. It's only for the IDE: Nodecraft still builds each plugin on its own.
-- **Any plugins folder** (VS Code, `dotnet build file.cs`): when Nodecraft starts it writes `Directory.Build.props`, `Directory.Build.targets` and `Directory.Packages.props` into the plugins folder, pointing at the running app's SDK. Remove the "Written by Nodecraft" line from one to keep your own version. Set `Nodecraft:Plugins:EditorSupport` to `false` to stop writing them (the tests do).
+- **The plugin repository:** clone [nodegraph-plugins](https://github.com/jerhemy/nodegraph-plugins) next to this repository and open its `NodeGraph.Plugins.slnx` in Rider or Visual Studio. Its project compiles every plugin against this repository's SDK project and node generator, and restores the packages their `#:package` lines ask for. It's only for the IDE: NodeGraph still builds each plugin on its own.
+- **Any plugins folder** (VS Code, `dotnet build file.cs`): when NodeGraph starts it writes `Directory.Build.props`, `Directory.Build.targets` and `Directory.Packages.props` into the plugins folder, pointing at the running app's SDK. Remove the "Written by NodeGraph" line from one to keep your own version. Set `NodeGraph:Plugins:EditorSupport` to `false` to stop writing them (the tests do).
 
-To start from an example, copy `ssh/ssh.cs` from the plugin repository: keep the directives at the top, and use `[Node]` classes as you would in Nodecraft itself. To share a plugin, add it to a plugin repository as `<name>/<name>.cs` with a `README.md`.
+To start from an example, copy `ssh/ssh.cs` from the plugin repository: keep the directives at the top, and use `[Node]` classes as you would in NodeGraph itself. To share a plugin, add it to a plugin repository as `<name>/<name>.cs` with a `README.md`.
 
 **Triggers** derive from `TriggerBase` and override `RunAsync(ITriggerContext, CancellationToken)`: connect, listen, and call `context.FireAsync(items)` to start a run, until the token is cancelled. Their parameters and credentials are bound before `RunAsync`, the same as an action node's. `FireAsync` throws `TriggerFireException` when a run can't start (the workflow has problems, or its concurrency policy skipped it); catch it and carry on. Give the trigger a *Test payload* parameter (`JsonNode`) so manual runs from the editor have an item. The Slack plugin (`slack/slack.cs`) is a complete example.
 
 ### Run listeners
 
-A plugin can also be told of **every finished run**, whatever the workflow, so results can be passed on without a node in each workflow. Mark a class `[RunListener("slack.results", "Post results")]` and implement `IRunListener` (SDK 0.1.1, so the file says `#:package Nodecraft.Abstractions@0.1.1`):
+A plugin can also be told of **every finished run**, whatever the workflow, so results can be passed on without a node in each workflow. Mark a class `[RunListener("slack.results", "Post results")]` and implement `IRunListener` (SDK 0.1.1, so the file says `#:package NodeGraph.Abstractions@0.1.1`):
 
 ```csharp
 [RunListener("example.results", "Send results", Description = "Posts each workflow's result to a URL.")]
@@ -237,14 +237,14 @@ public sealed class ResultsListener(HttpClient http) : IRunListener
 ```
 
 - **What it's given:** the run's id, its workflow's id and name, how it ended (succeeded, failed or cancelled), what started it, when, its result (what its **Workflow Output** nodes received; null when there's none) and its error. Not the nodes' inputs and outputs.
-- **Off until you switch it on**, in the server's settings, since a listener sees every workflow's result. Under `Nodecraft:Listeners:<id>`: `Enabled`, `TimeoutSeconds` (30), `Parameters:<name>` (text the listener reads from `context.Parameters`) and `Credentials:<slot>` (the id of a stored credential, read with `context.GetCredentialAsync<T>("<slot>")`). In the file `NODECRAFT_SETTINGS` names:
+- **Off until you switch it on**, in the server's settings, since a listener sees every workflow's result. Under `NodeGraph:Listeners:<id>`: `Enabled`, `TimeoutSeconds` (30), `Parameters:<name>` (text the listener reads from `context.Parameters`) and `Credentials:<slot>` (the id of a stored credential, read with `context.GetCredentialAsync<T>("<slot>")`). In the file `NODEGRAPH_SETTINGS` names:
 
   ```json
-  { "Nodecraft": { "Listeners": { "example.results": { "Enabled": true, "Parameters": { "url": "http://there/results" } } } } }
+  { "NodeGraph": { "Listeners": { "example.results": { "Enabled": true, "Parameters": { "url": "http://there/results" } } } } }
   ```
 
-- **It can't hold a run up or change it.** Finished runs wait in a queue (`Nodecraft:ListenerQueueSize`, 1000; when full the oldest is dropped) and a listener is told of them one at a time, in the order they finished. One that throws, or takes longer than its time limit, is logged and counted, and the next run goes on.
-- **One instance per run**, made like a node (constructor parameters such as `HttpClient` are supplied), so keep nothing in fields: `context.State` carries values from run to run, until Nodecraft restarts.
+- **It can't hold a run up or change it.** Finished runs wait in a queue (`NodeGraph:ListenerQueueSize`, 1000; when full the oldest is dropped) and a listener is told of them one at a time, in the order they finished. One that throws, or takes longer than its time limit, is logged and counted, and the next run goes on.
+- **One instance per run**, made like a node (constructor parameters such as `HttpClient` are supplied), so keep nothing in fields: `context.State` carries values from run to run, until NodeGraph restarts.
 - **`GET /api/run-listeners`** lists the listeners plugins provide and the ones the settings name: on or off, how many runs each was told of, how many calls failed, and the last error. A plugin's page data (`GET /api/plugins`) names its listeners.
 - Updated and removed with the plugin, without a restart, like its nodes. A plugin may have only listeners and no node.
 
@@ -272,12 +272,12 @@ Manage them on the **Credentials** page (in the toolbar):
 ## Test
 
 ```powershell
-dotnet test Nodecraft.slnx
+dotnet test NodeGraph.slnx
 ```
 
-`tests/Nodecraft.Runtime.Tests` exercises the shared runtime through `NodecraftService`; `tests/Nodecraft.Server.Tests` covers the REST API. `tests/Nodecraft.Desktop.Tests` drives the app's screens on Avalonia's headless platform (no window appears), against a real Nodecraft in a temp folder.
+`tests/NodeGraph.Runtime.Tests` exercises the shared runtime through `NodeGraphService`; `tests/NodeGraph.Server.Tests` covers the REST API. `tests/NodeGraph.Desktop.Tests` drives the app's screens on Avalonia's headless platform (no window appears), against a real NodeGraph in a temp folder.
 
-A few tests load the real plugins (SSH, LLM Chat, Read File, Write File) from the plugin repository: clone [nodecraft-plugins](https://github.com/jerhemy/nodecraft-plugins) next to this repository, or point `NODECRAFT_PLUGINS_REPO` at a checkout. Without one they're skipped. The release workflow checks it out.
+A few tests load the real plugins (SSH, LLM Chat, Read File, Write File) from the plugin repository: clone [nodegraph-plugins](https://github.com/jerhemy/nodegraph-plugins) next to this repository, or point `NODEGRAPH_PLUGINS_REPO` at a checkout. Without one they're skipped. The release workflow checks it out.
 
 ## Release
 
@@ -289,12 +289,12 @@ git tag v0.2.0; git push origin v0.2.0
 
 | Download | For |
 |---|---|
-| `Nodecraft-<version>-win-x64.zip`, `-win-arm64.zip` | Windows |
-| `Nodecraft-<version>-linux-x64.tar.gz`, `-linux-arm64.tar.gz` | Linux, including a Raspberry Pi with a desktop (64-bit OS) |
-| `Nodecraft-<version>-osx-arm64.tar.gz`, `-osx-x64.tar.gz` | macOS (Apple silicon, Intel) |
-| `Nodecraft.Server-<version>.zip`, `.tar.gz` | The web server, for any OS: run `dotnet Nodecraft.Server.dll` from its folder |
+| `NodeGraph-<version>-win-x64.zip`, `-win-arm64.zip` | Windows |
+| `NodeGraph-<version>-linux-x64.tar.gz`, `-linux-arm64.tar.gz` | Linux, including a Raspberry Pi with a desktop (64-bit OS) |
+| `NodeGraph-<version>-osx-arm64.tar.gz`, `-osx-x64.tar.gz` | macOS (Apple silicon, Intel) |
+| `NodeGraph.Server-<version>.zip`, `.tar.gz` | The web server, for any OS: run `dotnet NodeGraph.Server.dll` from its folder |
 
-Unpack it anywhere and run `Nodecraft.exe` (Windows) or `./Nodecraft` (Linux, macOS). The machine needs the .NET 10 SDK. To update, unpack the new version over the old folder or next to it; your workflows, runs, credentials and plugins live in the per-user data folder, not in the app's folder.
+Unpack it anywhere and run `NodeGraph.exe` (Windows) or `./NodeGraph` (Linux, macOS). The machine needs the .NET 10 SDK. To update, unpack the new version over the old folder or next to it; your workflows, runs, credentials and plugins live in the per-user data folder, not in the app's folder.
 
 ## Not built yet
 

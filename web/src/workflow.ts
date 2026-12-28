@@ -5,7 +5,7 @@ import {
 } from './types';
 
 export type NodeData = { config: WorkflowNode };
-export type FlowNode = Node<NodeData, 'nodecraft'>;
+export type FlowNode = Node<NodeData, 'nodegraph'>;
 export type EdgeData = { compatibility: Compatibility };
 export type FlowEdge = Edge<EdgeData>;
 
@@ -63,7 +63,7 @@ export function makeEdge(id: string, c: WorkflowConnection, compatibility: Compa
 export function toFlow(workflow: WorkflowDefinition, registry: Registry): { nodes: FlowNode[]; edges: FlowEdge[] } {
   const nodes: FlowNode[] = workflow.nodes.map((config) => ({
     id: config.id,
-    type: 'nodecraft',
+    type: 'nodegraph',
     position: { x: config.position?.[0] ?? 0, y: config.position?.[1] ?? 0 },
     data: { config: normalize(config) },
   }));

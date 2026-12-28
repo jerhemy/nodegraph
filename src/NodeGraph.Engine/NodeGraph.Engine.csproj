@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>NodeGraph execution engine: runs workflows, evaluates expressions, schedules triggers.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Cronos" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NodeGraph.Abstractions\NodeGraph.Abstractions.csproj" />
+    <ProjectReference Include="..\NodeGraph.Workflows\NodeGraph.Workflows.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NodeGraph.Engine.Tests" />
+  </ItemGroup>
+
+</Project>

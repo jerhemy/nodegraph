@@ -1,0 +1,733 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="using:NodeGraph.Desktop"
+             xmlns:ae="using:AvaloniaEdit"
+             xmlns:aed="using:AvaloniaEdit.Editing"
+             x:Class="NodeGraph.Desktop.App"
+             RequestedThemeVariant="Default">
+
+  <!-- Design tokens (carried over from the original web editor), light and dark. -->
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="Bg" Color="#f4f5f8" />
+          <SolidColorBrush x:Key="Panel" Color="#ffffff" />
+          <SolidColorBrush x:Key="Panel2" Color="#f7f7fa" />
+          <SolidColorBrush x:Key="Line" Color="#e2e3ea" />
+          <SolidColorBrush x:Key="LineStrong" Color="#c9cbd6" />
+          <SolidColorBrush x:Key="Text" Color="#1d1f27" />
+          <SolidColorBrush x:Key="Muted" Color="#6b6f80" />
+          <SolidColorBrush x:Key="Accent" Color="#6d5dfc" />
+          <SolidColorBrush x:Key="AccentHover" Color="#7d6ffd" />
+          <SolidColorBrush x:Key="AccentSoft" Color="#ecebff" />
+          <SolidColorBrush x:Key="Danger" Color="#d6384b" />
+          <SolidColorBrush x:Key="DangerSoft" Color="#fdecee" />
+          <SolidColorBrush x:Key="Warn" Color="#b7791f" />
+          <SolidColorBrush x:Key="WarnSoft" Color="#fdf5e6" />
+          <SolidColorBrush x:Key="Ok" Color="#2f9e6b" />
+          <SolidColorBrush x:Key="OkSoft" Color="#e5f5ee" />
+          <SolidColorBrush x:Key="Trigger" Color="#f06a3b" />
+          <SolidColorBrush x:Key="TriggerSoft" Color="#fde9e1" />
+          <SolidColorBrush x:Key="Canvas" Color="#f0f1f5" />
+          <Color x:Key="SystemAccentColor">#6d5dfc</Color>
+          <StaticResource x:Key="TextControlBackground" ResourceKey="Panel" />
+          <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="Panel" />
+          <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="Panel" />
+          <StaticResource x:Key="TextControlBorderBrush" ResourceKey="LineStrong" />
+          <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="LineStrong" />
+          <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="Accent" />
+          <StaticResource x:Key="TextControlForeground" ResourceKey="Text" />
+          <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="Text" />
+          <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="Text" />
+          <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="Muted" />
+          <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="Muted" />
+          <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="Muted" />
+          <StaticResource x:Key="ButtonBackground" ResourceKey="Panel" />
+          <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="Panel2" />
+          <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="Line" />
+          <StaticResource x:Key="ButtonBorderBrush" ResourceKey="LineStrong" />
+          <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="LineStrong" />
+          <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="LineStrong" />
+          <StaticResource x:Key="ButtonForeground" ResourceKey="Text" />
+          <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="Text" />
+          <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="Text" />
+          <StaticResource x:Key="ComboBoxBackground" ResourceKey="Panel" />
+          <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="Panel2" />
+          <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="LineStrong" />
+          <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="LineStrong" />
+          <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="Panel" />
+          <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="Line" />
+          <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="Panel" />
+          <StaticResource x:Key="FlyoutBorderThemeBrush" ResourceKey="Line" />
+          <StaticResource x:Key="ScrollBarThumbFill" ResourceKey="LineStrong" />
+          <!-- Every scrollbar state (hover, pressed, expanded, double-clicked), not just the resting one: Fluent's defaults for the others clash with these colours. -->
+          <StaticResource x:Key="ScrollBarThumbFillPointerOver" ResourceKey="Muted" />
+          <StaticResource x:Key="ScrollBarThumbFillPressed" ResourceKey="Muted" />
+          <StaticResource x:Key="ScrollBarThumbFillDisabled" ResourceKey="Line" />
+          <StaticResource x:Key="ScrollBarPanningThumbBackground" ResourceKey="LineStrong" />
+          <SolidColorBrush x:Key="ScrollBarBackground" Color="Transparent" />
+          <StaticResource x:Key="ScrollBarBackgroundPointerOver" ResourceKey="Panel2" />
+          <SolidColorBrush x:Key="ScrollBarBackgroundDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarTrackFill" Color="Transparent" />
+          <StaticResource x:Key="ScrollBarTrackFillPointerOver" ResourceKey="Panel2" />
+          <SolidColorBrush x:Key="ScrollBarTrackFillDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="Transparent" />
+          <StaticResource x:Key="ScrollBarTrackStrokePointerOver" ResourceKey="Line" />
+          <SolidColorBrush x:Key="ScrollBarTrackStrokeDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarBorderBrushDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarButtonBackground" Color="Transparent" />
+          <StaticResource x:Key="ScrollBarButtonBackgroundPointerOver" ResourceKey="Line" />
+          <StaticResource x:Key="ScrollBarButtonBackgroundPressed" ResourceKey="LineStrong" />
+          <SolidColorBrush x:Key="ScrollBarButtonBackgroundDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarButtonBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarButtonBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarButtonBorderBrushPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarButtonBorderBrushDisabled" Color="Transparent" />
+          <StaticResource x:Key="ScrollBarButtonArrowForeground" ResourceKey="Muted" />
+          <StaticResource x:Key="ScrollBarButtonArrowForegroundPointerOver" ResourceKey="Text" />
+          <StaticResource x:Key="ScrollBarButtonArrowForegroundPressed" ResourceKey="Text" />
+          <StaticResource x:Key="ScrollBarButtonArrowForegroundDisabled" ResourceKey="Line" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="Bg" Color="#111218" />
+          <SolidColorBrush x:Key="Panel" Color="#181a22" />
+          <SolidColorBrush x:Key="Panel2" Color="#1e2029" />
+          <SolidColorBrush x:Key="Line" Color="#2a2d39" />
+          <SolidColorBrush x:Key="LineStrong" Color="#3a3e4d" />
+          <SolidColorBrush x:Key="Text" Color="#e6e7ee" />
+          <SolidColorBrush x:Key="Muted" Color="#9095a8" />
+          <SolidColorBrush x:Key="Accent" Color="#8b7dff" />
+          <SolidColorBrush x:Key="AccentHover" Color="#9b8fff" />
+          <SolidColorBrush x:Key="AccentSoft" Color="#2a2550" />
+          <SolidColorBrush x:Key="Danger" Color="#f2667a" />
+          <SolidColorBrush x:Key="DangerSoft" Color="#3a1d24" />
+          <SolidColorBrush x:Key="Warn" Color="#e0a842" />
+          <SolidColorBrush x:Key="WarnSoft" Color="#382c16" />
+          <SolidColorBrush x:Key="Ok" Color="#43c38a" />
+          <SolidColorBrush x:Key="OkSoft" Color="#173226" />
+          <SolidColorBrush x:Key="Trigger" Color="#f37a50" />
+          <SolidColorBrush x:Key="TriggerSoft" Color="#3a2219" />
+          <SolidColorBrush x:Key="Canvas" Color="#14151c" />
+          <Color x:Key="SystemAccentColor">#8b7dff</Color>
+          <StaticResource x:Key="TextControlBackground" ResourceKey="Panel" />
+          <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="Panel" />
+          <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="Panel" />
+          <StaticResource x:Key="TextControlBorderBrush" ResourceKey="LineStrong" />
+          <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="LineStrong" />
+          <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="Accent" />
+          <StaticResource x:Key="TextControlForeground" ResourceKey="Text" />
+          <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="Text" />
+          <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="Text" />
+          <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="Muted" />
+          <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="Muted" />
+          <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="Muted" />
+          <StaticResource x:Key="ButtonBackground" ResourceKey="Panel" />
+          <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="Panel2" />
+          <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="Line" />
+          <StaticResource x:Key="ButtonBorderBrush" ResourceKey="LineStrong" />
+          <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="LineStrong" />
+          <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="LineStrong" />
+          <StaticResource x:Key="ButtonForeground" ResourceKey="Text" />
+          <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="Text" />
+          <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="Text" />
+          <StaticResource x:Key="ComboBoxBackground" ResourceKey="Panel" />
+          <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="Panel2" />
+          <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="LineStrong" />
+          <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="LineStrong" />
+          <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="Panel" />
+          <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="Line" />
+          <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="Panel" />
+          <StaticResource x:Key="FlyoutBorderThemeBrush" ResourceKey="Line" />
+          <StaticResource x:Key="ScrollBarThumbFill" ResourceKey="LineStrong" />
+          <!-- Every scrollbar state (hover, pressed, expanded, double-clicked), not just the resting one: Fluent's defaults for the others clash with these colours. -->
+          <StaticResource x:Key="ScrollBarThumbFillPointerOver" ResourceKey="Muted" />
+          <StaticResource x:Key="ScrollBarThumbFillPressed" ResourceKey="Muted" />
+          <StaticResource x:Key="ScrollBarThumbFillDisabled" ResourceKey="Line" />
+          <StaticResource x:Key="ScrollBarPanningThumbBackground" ResourceKey="LineStrong" />
+          <SolidColorBrush x:Key="ScrollBarBackground" Color="Transparent" />
+          <StaticResource x:Key="ScrollBarBackgroundPointerOver" ResourceKey="Panel2" />
+          <SolidColorBrush x:Key="ScrollBarBackgroundDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarTrackFill" Color="Transparent" />
+          <StaticResource x:Key="ScrollBarTrackFillPointerOver" ResourceKey="Panel2" />
+          <SolidColorBrush x:Key="ScrollBarTrackFillDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="Transparent" />
+          <StaticResource x:Key="ScrollBarTrackStrokePointerOver" ResourceKey="Line" />
+          <SolidColorBrush x:Key="ScrollBarTrackStrokeDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarBorderBrushDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarButtonBackground" Color="Transparent" />
+          <StaticResource x:Key="ScrollBarButtonBackgroundPointerOver" ResourceKey="Line" />
+          <StaticResource x:Key="ScrollBarButtonBackgroundPressed" ResourceKey="LineStrong" />
+          <SolidColorBrush x:Key="ScrollBarButtonBackgroundDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarButtonBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarButtonBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarButtonBorderBrushPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="ScrollBarButtonBorderBrushDisabled" Color="Transparent" />
+          <StaticResource x:Key="ScrollBarButtonArrowForeground" ResourceKey="Muted" />
+          <StaticResource x:Key="ScrollBarButtonArrowForegroundPointerOver" ResourceKey="Text" />
+          <StaticResource x:Key="ScrollBarButtonArrowForegroundPressed" ResourceKey="Text" />
+          <StaticResource x:Key="ScrollBarButtonArrowForegroundDisabled" ResourceKey="Line" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
+      <!-- Fluent's own controls, re-skinned with the tokens above. -->
+      <x:Double x:Key="ControlContentThemeFontSize">13</x:Double>
+      <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">8</CornerRadius>
+      <Thickness x:Key="TextControlThemePadding">8,5,8,5</Thickness>
+      <x:Double x:Key="TextControlThemeMinHeight">30</x:Double>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <!-- The plugin editor's code editor (completion list, search panel). -->
+    <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+
+    <Style Selector="Window">
+      <Setter Property="Background" Value="{DynamicResource Bg}" />
+      <Setter Property="Foreground" Value="{DynamicResource Text}" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+
+    <!-- Text -->
+    <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="{DynamicResource Muted}" /></Style>
+    <Style Selector="TextBlock.small"><Setter Property="FontSize" Value="11.5" /></Style>
+    <Style Selector="TextBlock.strong"><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="TextBlock.label"><Setter Property="FontWeight" Value="Medium" /><Setter Property="Margin" Value="0,0,0,4" /></Style>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+    <Style Selector="TextBlock.h4">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="0.4" />
+      <Setter Property="Margin" Value="0,18,0,8" />
+    </Style>
+    <Style Selector="TextBlock.mono">
+      <Setter Property="FontFamily" Value="Cascadia Code, Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" />
+      <Setter Property="FontSize" Value="11.5" />
+    </Style>
+    <Style Selector="SelectableTextBlock.mono">
+      <Setter Property="FontFamily" Value="Cascadia Code, Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" />
+      <Setter Property="FontSize" Value="11.5" />
+    </Style>
+    <Style Selector="TextBox.mono">
+      <Setter Property="FontFamily" Value="Cascadia Code, Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" />
+      <Setter Property="FontSize" Value="11.5" />
+    </Style>
+
+    <!-- Panels -->
+    <Style Selector="Border.panel">
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+    </Style>
+    <Style Selector="Border.connected">
+      <Setter Property="Background" Value="{DynamicResource Panel2}" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="8,6" />
+    </Style>
+    <Style Selector="SelectableTextBlock.warn"><Setter Property="Foreground" Value="{DynamicResource Warn}" /></Style>
+    <Style Selector="SelectableTextBlock.error"><Setter Property="Foreground" Value="{DynamicResource Danger}" /></Style>
+    <!-- Page tabs in the toolbar -->
+    <Style Selector="Button.nav">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="Padding" Value="10,5" />
+    </Style>
+    <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Panel2}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Text}" />
+    </Style>
+    <Style Selector="Button.nav.current">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Button.nav.current:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+
+    <!-- Pages: headings, cards, rows, tags -->
+    <Style Selector="TextBlock.h1"><Setter Property="FontSize" Value="20" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="TextBlock.h2"><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="16,14" />
+    </Style>
+    <Style Selector="Border.card.current"><Setter Property="BorderBrush" Value="{DynamicResource Accent}" /></Style>
+    <Style Selector="Border.card.failed"><Setter Property="BorderBrush" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="Border.card.attention"><Setter Property="BorderBrush" Value="{DynamicResource Warn}" /></Style>
+    <Style Selector="Border.notice">
+      <Setter Property="Background" Value="{DynamicResource OkSoft}" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="10,6" />
+    </Style>
+    <Style Selector="Border.notice TextBlock"><Setter Property="Foreground" Value="{DynamicResource Ok}" /></Style>
+    <Style Selector="Border.tag">
+      <Setter Property="Background" Value="{DynamicResource Panel2}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="6,1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.tag TextBlock"><Setter Property="FontSize" Value="11" /><Setter Property="Foreground" Value="{DynamicResource Muted}" /></Style>
+    <Style Selector="Border.tag d|IconView"><Setter Property="Foreground" Value="{DynamicResource Muted}" /></Style>
+    <Style Selector="Border.tag.ok"><Setter Property="Background" Value="{DynamicResource OkSoft}" /><Setter Property="BorderBrush" Value="Transparent" /></Style>
+    <Style Selector="Border.tag.ok TextBlock"><Setter Property="Foreground" Value="{DynamicResource Ok}" /></Style>
+    <Style Selector="Border.tag.ok d|IconView"><Setter Property="Foreground" Value="{DynamicResource Ok}" /></Style>
+    <Style Selector="Border.tag.warn"><Setter Property="Background" Value="{DynamicResource WarnSoft}" /><Setter Property="BorderBrush" Value="Transparent" /></Style>
+    <Style Selector="Border.tag.warn TextBlock"><Setter Property="Foreground" Value="{DynamicResource Warn}" /></Style>
+    <Style Selector="Border.tag.warn d|IconView"><Setter Property="Foreground" Value="{DynamicResource Warn}" /></Style>
+    <Style Selector="Border.tag.accent"><Setter Property="Background" Value="{DynamicResource AccentSoft}" /><Setter Property="BorderBrush" Value="Transparent" /></Style>
+    <Style Selector="Border.tag.accent TextBlock"><Setter Property="Foreground" Value="{DynamicResource Accent}" /></Style>
+    <Style Selector="Border.tag.accent d|IconView"><Setter Property="Foreground" Value="{DynamicResource Accent}" /></Style>
+    <Style Selector="Border.tag.danger"><Setter Property="Background" Value="{DynamicResource DangerSoft}" /><Setter Property="BorderBrush" Value="Transparent" /></Style>
+    <Style Selector="Border.tag.danger TextBlock"><Setter Property="Foreground" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="Border.tag.danger d|IconView"><Setter Property="Foreground" Value="{DynamicResource Danger}" /></Style>
+    <!-- Dashboard -->
+    <Style Selector="TextBlock.tone-ok"><Setter Property="Foreground" Value="{DynamicResource Ok}" /></Style>
+    <Style Selector="TextBlock.tone-accent"><Setter Property="Foreground" Value="{DynamicResource Accent}" /></Style>
+    <Style Selector="TextBlock.tone-danger"><Setter Property="Foreground" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="Border.dash-row"><Setter Property="BorderBrush" Value="{DynamicResource Line}" /></Style>
+    <Style Selector="Button.link.plain-link"><Setter Property="Foreground" Value="{DynamicResource Text}" /></Style>
+    <Style Selector="Button.link.plain-link:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Foreground" Value="{DynamicResource Accent}" /></Style>
+    <Style Selector="Border.tick"><Setter Property="Background" Value="{DynamicResource LineStrong}" /></Style>
+    <Style Selector="Border.tick.succeeded"><Setter Property="Background" Value="{DynamicResource Ok}" /></Style>
+    <Style Selector="Border.tick.failed"><Setter Property="Background" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="Border.tick.running"><Setter Property="Background" Value="{DynamicResource Accent}" /></Style>
+    <Style Selector="Border.tick.queued"><Setter Property="Background" Value="{DynamicResource Accent}" /></Style>
+    <Style Selector="Border.tick.cancelled"><Setter Property="Background" Value="{DynamicResource Warn}" /></Style>
+    <Style Selector="Border.tick:pointerover"><Setter Property="Opacity" Value="0.7" /></Style>
+    <Style Selector="Button.link.danger-link"><Setter Property="Foreground" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="Button.link.danger-link:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Foreground" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="TextBlock.warn"><Setter Property="Foreground" Value="{DynamicResource Warn}" /></Style>
+    <Style Selector="d|IconView.warn"><Setter Property="Foreground" Value="{DynamicResource Warn}" /></Style>
+    <Style Selector="d|IconView.error"><Setter Property="Foreground" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="d|IconView.ok"><Setter Property="Foreground" Value="{DynamicResource Ok}" /></Style>
+    <Style Selector="Border.log">
+      <Setter Property="Background" Value="{DynamicResource Panel2}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="MaxHeight" Value="300" />
+    </Style>
+
+    <Style Selector="Border.vline"><Setter Property="Background" Value="{DynamicResource Line}" /></Style>
+    <Style Selector="TextBlock.error"><Setter Property="Foreground" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="Border.hover-tip">
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="MaxWidth" Value="640" />
+      <Setter Property="BoxShadow" Value="0 4 14 0 #1A141628" />
+    </Style>
+    <Style Selector="Border.zoom-controls">
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="BoxShadow" Value="0 4 14 0 #1A141628" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.zoom-controls Button">
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.danger-solid">
+      <Setter Property="Background" Value="{DynamicResource Danger}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.danger-solid:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Danger}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Border.search"><Setter Property="BorderBrush" Value="{DynamicResource LineStrong}" /></Style>
+    <Style Selector="Border.search:focus-within"><Setter Property="BorderBrush" Value="{DynamicResource Accent}" /></Style>
+    <Style Selector="Border.tree-line"><Setter Property="BorderBrush" Value="{DynamicResource Line}" /></Style>
+    <Style Selector="d|IconView.muted"><Setter Property="Foreground" Value="{DynamicResource Muted}" /></Style>
+    <Style Selector="Border.search TextBox /template/ Border#PART_BorderElement">
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.divider">
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Border.issue">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="8,6" />
+    </Style>
+    <Style Selector="Border.issue-error"><Setter Property="Background" Value="{DynamicResource DangerSoft}" /></Style>
+    <Style Selector="Border.issue-error TextBlock"><Setter Property="Foreground" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="Border.issue-warning"><Setter Property="Background" Value="{DynamicResource WarnSoft}" /></Style>
+    <Style Selector="Border.issue-warning TextBlock"><Setter Property="Foreground" Value="{DynamicResource Warn}" /></Style>
+    <Style Selector="Border.run-error">
+      <Setter Property="Background" Value="{DynamicResource DangerSoft}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="Margin" Value="0,4,0,8" />
+    </Style>
+    <Style Selector="Border.run-error TextBlock"><Setter Property="Foreground" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="Border.run-error SelectableTextBlock"><Setter Property="Foreground" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="Border.item-json">
+      <Setter Property="Background" Value="{DynamicResource Panel2}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="8,8,10,8" />
+      <Setter Property="MaxHeight" Value="260" />
+    </Style>
+    <Style Selector="Border.count-chip">
+      <Setter Property="Background" Value="{DynamicResource Panel2}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="Margin" Value="6,0,0,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.count-chip TextBlock">
+      <Setter Property="FontSize" Value="10.5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+    </Style>
+
+    <!-- Icon chips (nodes, palette items, inspector header) -->
+    <Style Selector="Border.chip">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Border.chip d|IconView"><Setter Property="Foreground" Value="{DynamicResource Accent}" /></Style>
+    <Style Selector="Border.chip.trigger"><Setter Property="Background" Value="{DynamicResource TriggerSoft}" /></Style>
+    <Style Selector="Border.chip.trigger d|IconView"><Setter Property="Foreground" Value="{DynamicResource Trigger}" /></Style>
+
+    <!-- Status dots -->
+    <Style Selector="Ellipse.dot"><Setter Property="Width" Value="8" /><Setter Property="Height" Value="8" /><Setter Property="Fill" Value="{DynamicResource Muted}" /></Style>
+    <Style Selector="Ellipse.dot.succeeded"><Setter Property="Fill" Value="{DynamicResource Ok}" /></Style>
+    <Style Selector="Ellipse.dot.failed"><Setter Property="Fill" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="Ellipse.dot.running"><Setter Property="Fill" Value="{DynamicResource Accent}" /></Style>
+    <Style Selector="Ellipse.dot.queued"><Setter Property="Fill" Value="{DynamicResource Accent}" /></Style>
+    <Style Selector="Ellipse.dot.cancelled"><Setter Property="Fill" Value="{DynamicResource Warn}" /></Style>
+    <Style Selector="Ellipse.dot.connected"><Setter Property="Fill" Value="{DynamicResource Ok}" /></Style>
+    <Style Selector="Ellipse.dot.disconnected"><Setter Property="Fill" Value="{DynamicResource Danger}" /></Style>
+
+    <!-- Buttons -->
+    <Style Selector="Button">
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{DynamicResource Accent}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Accent}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Accent}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentHover}" />
+    </Style>
+    <Style Selector="Button.run">
+      <Setter Property="Foreground" Value="{DynamicResource Ok}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Ok}" />
+    </Style>
+    <Style Selector="Button.run:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource Ok}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Ok}" />
+    </Style>
+    <Style Selector="Button.run:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource OkSoft}" /></Style>
+    <Style Selector="Button.stop">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="Button.stop:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="Button.stop:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource DangerSoft}" /></Style>
+    <Style Selector="Button.icon">
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.icon.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="Button.ghost">
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.ghost:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.ghost"><Setter Property="Background" Value="Transparent" /></Style>
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="Button.link:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="Button.problems">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Ok}" />
+    </Style>
+    <Style Selector="Button.problems:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Ok}" />
+    </Style>
+    <Style Selector="Button.problems.errors">
+      <Setter Property="Background" Value="{DynamicResource DangerSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="Button.problems.errors:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource DangerSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="Button.problems.warnings">
+      <Setter Property="Background" Value="{DynamicResource WarnSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource Warn}" />
+    </Style>
+    <Style Selector="Button.problems.warnings:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource WarnSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource Warn}" />
+    </Style>
+
+    <!-- Rows in lists: palette items, folders, runs, collapsible headers -->
+    <Style Selector="Button.row">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="8,7" />
+    </Style>
+    <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Panel2}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+    </Style>
+    <Style Selector="Button.row.folder"><Setter Property="Padding" Value="6,4" /><Setter Property="Foreground" Value="{DynamicResource Muted}" /></Style>
+    <Style Selector="Button.row.folder:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Text}" />
+    </Style>
+    <Style Selector="Button.row.summary"><Setter Property="Padding" Value="0,3" /></Style>
+    <Style Selector="Button.row.summary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.row.current">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Button.row.current:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+
+    <!-- Borderless title inputs (workflow and node names) -->
+    <Style Selector="TextBox.title">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox.title:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox.title:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+    </Style>
+    <Style Selector="TextBox.invalid /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
+    </Style>
+    <!-- Workflow tabs above the editor -->
+    <Style Selector="Border.tabstrip">
+      <Setter Property="Background" Value="{DynamicResource Panel2}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="Height" Value="36" />
+    </Style>
+    <Style Selector="Button.wf-tab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0,2,0,0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="Padding" Value="12,0,6,0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Height" Value="35" />
+      <Setter Property="MinWidth" Value="110" />
+    </Style>
+    <Style Selector="Button.wf-tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Text}" />
+    </Style>
+    <Style Selector="Button.wf-tab.current">
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+      <Setter Property="Foreground" Value="{DynamicResource Text}" />
+    </Style>
+    <Style Selector="Button.wf-tab.current:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Button.wf-tab.current TextBlock"><Setter Property="FontWeight" Value="Medium" /></Style>
+    <Style Selector="Ellipse.dot.dirty"><Setter Property="Fill" Value="{DynamicResource Text}" /></Style>
+    <Style Selector="Button.tab-close">
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Button.wf-tab.current Button.tab-close"><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="Button.wf-tab:pointerover Button.tab-close"><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="Button.tab-close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Line}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Text}" />
+    </Style>
+    <Style Selector="Button.tab-action">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="Button.tab-action.icon"><Setter Property="Width" Value="28" /></Style>
+    <Style Selector="Button.tab-action.tab-open"><Setter Property="Padding" Value="8,0" /></Style>
+    <Style Selector="Button.tab-action:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Line}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Text}" />
+    </Style>
+    <Style Selector="Border.no-tabs"><Setter Property="Background" Value="{DynamicResource Canvas}" /></Style>
+
+    <!-- Resizable editor panes -->
+    <Style Selector="GridSplitter.pane-splitter">
+      <Setter Property="Width" Value="5" />
+      <Setter Property="MinWidth" Value="5" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Cursor" Value="SizeWestEast" />
+    </Style>
+    <Style Selector="GridSplitter.pane-splitter:pointerover"><Setter Property="Background" Value="{DynamicResource Accent}" /></Style>
+
+    <!-- Settings -->
+    <Style Selector="Button.row.settings-nav"><Setter Property="Padding" Value="10,8" /></Style>
+    <Style Selector="Button.row.settings-nav.current">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.row.settings-nav.current:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <!-- Status bar -->
+    <Style Selector="Border.statusbar">
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="6,0" />
+    </Style>
+    <Style Selector="TextBlock.status-text">
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+    </Style>
+    <Style Selector="TextBlock.status-text.error"><Setter Property="Foreground" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="Button.status">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="Padding" Value="7,0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Button.status:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Panel2}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Text}" />
+    </Style>
+    <Style Selector="Button.status.warn"><Setter Property="Foreground" Value="{DynamicResource Warn}" /></Style>
+    <Style Selector="Button.status.problems"><Setter Property="Foreground" Value="{DynamicResource Ok}" /></Style>
+    <Style Selector="Button.status.problems.errors"><Setter Property="Foreground" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="Button.status.problems.warnings"><Setter Property="Foreground" Value="{DynamicResource Warn}" /></Style>
+    <!-- Plugin code editor -->
+    <Style Selector="Border.code-editor">
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.code-editor:focus-within"><Setter Property="BorderBrush" Value="{DynamicResource Accent}" /></Style>
+    <Style Selector="Border.code-editor ae|TextEditor">
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+      <Setter Property="Foreground" Value="{DynamicResource Text}" />
+      <Setter Property="LineNumbersForeground" Value="{DynamicResource Muted}" />
+    </Style>
+    <Style Selector="aed|TextArea">
+      <Setter Property="SelectionBrush" Value="{DynamicResource AccentSoft}" />
+    </Style>
+  </Application.Styles>
+</Application>

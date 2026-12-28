@@ -1,5 +1,5 @@
-# Nodecraft Server: the REST API, the web editor and webhooks on port 5180.
-# Build:  docker build -t nodecraft-server .      Run: docker compose up -d   (see compose.yaml)
+# NodeGraph Server: the REST API, the web editor and webhooks on port 5180.
+# Build:  docker build -t nodegraph-server .      Run: docker compose up -d   (see compose.yaml)
 
 # ---- The web editor (web/ → wwwroot) ------------------------------------------------------------------------------
 FROM node:22-alpine AS web
@@ -13,22 +13,22 @@ RUN npm run build
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 # Restore first, from the project files only, so code changes don't redo it. global.json is left out: it pins the
-# exact SDK used for development, and any .NET 10 SDK builds Nodecraft.
+# exact SDK used for development, and any .NET 10 SDK builds NodeGraph.
 COPY nuget.config Directory.Build.props Directory.Packages.props ./
-COPY src/Nodecraft.Abstractions/Nodecraft.Abstractions.csproj src/Nodecraft.Abstractions/
-COPY src/Nodecraft.Abstractions.Generators/Nodecraft.Abstractions.Generators.csproj src/Nodecraft.Abstractions.Generators/
-COPY src/Nodecraft.Engine/Nodecraft.Engine.csproj src/Nodecraft.Engine/
-COPY src/Nodecraft.Nodes.Core/Nodecraft.Nodes.Core.csproj src/Nodecraft.Nodes.Core/
-COPY src/Nodecraft.Workflows/Nodecraft.Workflows.csproj src/Nodecraft.Workflows/
-COPY src/Nodecraft.Runtime/Nodecraft.Runtime.csproj src/Nodecraft.Runtime/
-COPY src/Nodecraft.Server/Nodecraft.Server.csproj src/Nodecraft.Server/
-RUN dotnet restore src/Nodecraft.Server
+COPY src/NodeGraph.Abstractions/NodeGraph.Abstractions.csproj src/NodeGraph.Abstractions/
+COPY src/NodeGraph.Abstractions.Generators/NodeGraph.Abstractions.Generators.csproj src/NodeGraph.Abstractions.Generators/
+COPY src/NodeGraph.Engine/NodeGraph.Engine.csproj src/NodeGraph.Engine/
+COPY src/NodeGraph.Nodes.Core/NodeGraph.Nodes.Core.csproj src/NodeGraph.Nodes.Core/
+COPY src/NodeGraph.Workflows/NodeGraph.Workflows.csproj src/NodeGraph.Workflows/
+COPY src/NodeGraph.Runtime/NodeGraph.Runtime.csproj src/NodeGraph.Runtime/
+COPY src/NodeGraph.Server/NodeGraph.Server.csproj src/NodeGraph.Server/
+RUN dotnet restore src/NodeGraph.Server
 COPY src/ src/
 ARG VERSION=0.1.0
-RUN dotnet publish src/Nodecraft.Server -c Release --no-restore -p:Version=$VERSION -o /app
+RUN dotnet publish src/NodeGraph.Server -c Release --no-restore -p:Version=$VERSION -o /app
 
 # ---- Runtime ------------------------------------------------------------------------------------------------------
-# The full SDK, not just the ASP.NET runtime: Nodecraft compiles single-file plugins itself (dotnet build).
+# The full SDK, not just the ASP.NET runtime: NodeGraph compiles single-file plugins itself (dotnet build).
 FROM mcr.microsoft.com/dotnet/sdk:10.0
 WORKDIR /app
 COPY --from=build /app ./
@@ -36,13 +36,13 @@ COPY --from=web /src/web/dist ./wwwroot
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 # NUGET_PACKAGES: plugin builds' packages, kept with the data so they survive a new container.
-# Nodecraft__FilesPath: where file nodes put relative paths (the working folder, /app, isn't writable).
+# NodeGraph__FilesPath: where file nodes put relative paths (the working folder, /app, isn't writable).
 ENV ASPNETCORE_ENVIRONMENT=Production \
     Urls=http://0.0.0.0:5180 \
     ASPNETCORE_HTTP_PORTS= \
-    Nodecraft__DataPath=/data \
-    Nodecraft__PluginsPath=/plugins \
-    Nodecraft__FilesPath=/data/files \
+    NodeGraph__DataPath=/data \
+    NodeGraph__PluginsPath=/plugins \
+    NodeGraph__FilesPath=/data/files \
     NUGET_PACKAGES=/data/nuget-packages \
     DOTNET_CLI_HOME=/home/app \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \
@@ -61,4 +61,4 @@ VOLUME ["/data", "/plugins"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
     CMD curl -fsS http://localhost:5180/api/health || exit 1
 ENTRYPOINT ["docker-entrypoint.sh"]
-CMD ["dotnet", "Nodecraft.Server.dll"]
+CMD ["dotnet", "NodeGraph.Server.dll"]

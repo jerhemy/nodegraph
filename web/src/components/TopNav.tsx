@@ -6,7 +6,7 @@ export function TopNav({ current, children }: { current: 'workflows' | 'credenti
     <header className="toolbar">
       <a className="brand" href="#/">
         <img src="/favicon.svg" alt="" width={22} height={22} />
-        <span>Nodecraft</span>
+        <span>NodeGraph</span>
       </a>
       <nav className="top-nav" aria-label="Sections">
         <a href="#/" aria-current={current === 'workflows' ? 'page' : undefined}>Workflows</a>

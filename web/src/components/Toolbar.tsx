@@ -29,7 +29,7 @@ export function Toolbar(props: ToolbarProps) {
     <header className="toolbar">
       <a className="brand" href="#/" onClick={(e) => { e.preventDefault(); props.onBack(); }} title="All workflows">
         <img src="/favicon.svg" alt="" width={22} height={22} />
-        <span>Nodecraft</span>
+        <span>NodeGraph</span>
       </a>
 
       <button className="button back" onClick={props.onBack} title="Back to all workflows">
@@ -57,7 +57,7 @@ export function Toolbar(props: ToolbarProps) {
         <a className="button" href={api.exportUrl(props.currentId)} download aria-label="Export workflow"
           title={props.dirty
             ? 'Export the saved version as a file. Save first to include your changes. Credentials are left out.'
-            : 'Export as a file for another Nodecraft. Credentials are left out.'}>
+            : 'Export as a file for another NodeGraph. Credentials are left out.'}>
           <Download size={15} />
         </a>
       ) : (

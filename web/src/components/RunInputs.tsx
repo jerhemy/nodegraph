@@ -23,7 +23,7 @@ export function workflowInputs(workflow: WorkflowDefinition): WorkflowInput[] {
 }
 
 const label = (input: WorkflowInput) => input.label?.trim() || humanize(input.name);
-const storageKey = (workflowId: string) => `nodecraft.inputs.${workflowId || 'unsaved'}`;
+const storageKey = (workflowId: string) => `nodegraph.inputs.${workflowId || 'unsaved'}`;
 
 /** The editor for an Input Form's `inputs` parameter: one row per field. */
 export function InputsField({ value, onChange }: { value: unknown; onChange: (v: unknown) => void }) {

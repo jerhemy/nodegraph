@@ -3,12 +3,12 @@ import { useMemo, useState } from 'react';
 import { NodeIcon } from '../icons';
 import { descriptorKey, type NodeDescriptor } from '../types';
 
-export const DRAG_TYPE = 'application/x-nodecraft-type';
+export const DRAG_TYPE = 'application/x-nodegraph-type';
 
 /** Top-level categories in this order; anything else follows alphabetically. */
 const categoryOrder = ['Triggers', 'Flow', 'Items', 'Data', 'Text', 'Network', 'Files', 'AI'];
 
-const COLLAPSED_KEY = 'nodecraft.palette.collapsed';
+const COLLAPSED_KEY = 'nodegraph.palette.collapsed';
 
 /** One folder of the palette tree. A node's category "Data/JSON" puts it in Data → JSON. */
 interface CategoryNode {

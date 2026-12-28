@@ -3,7 +3,7 @@
 # Tags with a hyphen (v0.2.0-beta.1) become pre-releases.
 #
 # Each download is a folder with the app in it. It's framework-dependent: it needs the .NET 10 SDK on the machine,
-# which Nodecraft needs anyway to compile plugins.
+# which NodeGraph needs anyway to compile plugins.
 name: Release
 
 on:
@@ -29,15 +29,15 @@ jobs:
       # The plugin tests load the real plugins from the plugin repository.
       - uses: actions/checkout@v4
         with:
-          repository: jerhemy/nodecraft-plugins
-          path: nodecraft-plugins
+          repository: jerhemy/nodegraph-plugins
+          path: nodegraph-plugins
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
       - name: Test
-        run: dotnet test Nodecraft.slnx -c Release
+        run: dotnet test NodeGraph.slnx -c Release
         env:
-          NODECRAFT_PLUGINS_REPO: ${{ github.workspace }}/nodecraft-plugins
+          NODEGRAPH_PLUGINS_REPO: ${{ github.workspace }}/nodegraph-plugins
 
   release:
     needs: test
@@ -62,12 +62,12 @@ jobs:
       - name: Publish
         run: |
           for rid in win-x64 win-arm64 linux-x64 linux-arm64 osx-x64 osx-arm64; do
-            out="out/Nodecraft-$VERSION-$rid"
-            dotnet publish src/Nodecraft.Desktop -c Release -r "$rid" --self-contained false -p:Version="$VERSION" -o "$out"
+            out="out/NodeGraph-$VERSION-$rid"
+            dotnet publish src/NodeGraph.Desktop -c Release -r "$rid" --self-contained false -p:Version="$VERSION" -o "$out"
             if [[ $rid == win-* ]]; then
-              (cd out && zip -qr "../Nodecraft-$VERSION-$rid.zip" "Nodecraft-$VERSION-$rid")
+              (cd out && zip -qr "../NodeGraph-$VERSION-$rid.zip" "NodeGraph-$VERSION-$rid")
             else
-              tar -czf "Nodecraft-$VERSION-$rid.tar.gz" -C out "Nodecraft-$VERSION-$rid"
+              tar -czf "NodeGraph-$VERSION-$rid.tar.gz" -C out "NodeGraph-$VERSION-$rid"
             fi
           done
 
@@ -78,27 +78,27 @@ jobs:
           npm run build
 
       # The web server: one framework-dependent folder for every OS, with the editor in wwwroot/ and the plugins that
-      # ship with Nodecraft. Run it from its folder (data/ is created there) or set Nodecraft__DataPath.
+      # ship with NodeGraph. Run it from its folder (data/ is created there) or set NodeGraph__DataPath.
       - name: Publish the web server
         run: |
-          out="out/Nodecraft.Server-$VERSION"
-          dotnet publish src/Nodecraft.Server -c Release -p:Version="$VERSION" -o "$out"
+          out="out/NodeGraph.Server-$VERSION"
+          dotnet publish src/NodeGraph.Server -c Release -p:Version="$VERSION" -o "$out"
           cp -r web/dist "$out/wwwroot"
           mkdir -p "$out/plugins"
           cp plugins/*.cs "$out/plugins/"
-          (cd out && zip -qr "../Nodecraft.Server-$VERSION.zip" "Nodecraft.Server-$VERSION")
-          tar -czf "Nodecraft.Server-$VERSION.tar.gz" -C out "Nodecraft.Server-$VERSION"
+          (cd out && zip -qr "../NodeGraph.Server-$VERSION.zip" "NodeGraph.Server-$VERSION")
+          tar -czf "NodeGraph.Server-$VERSION.tar.gz" -C out "NodeGraph.Server-$VERSION"
 
       - name: Checksums
-        run: sha256sum Nodecraft-*.zip Nodecraft-*.tar.gz Nodecraft.Server-*.zip Nodecraft.Server-*.tar.gz > SHA256SUMS
+        run: sha256sum NodeGraph-*.zip NodeGraph-*.tar.gz NodeGraph.Server-*.zip NodeGraph.Server-*.tar.gz > SHA256SUMS
 
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            Nodecraft-*.zip
-            Nodecraft-*.tar.gz
-            Nodecraft.Server-*.zip
-            Nodecraft.Server-*.tar.gz
+            NodeGraph-*.zip
+            NodeGraph-*.tar.gz
+            NodeGraph.Server-*.zip
+            NodeGraph.Server-*.tar.gz
             SHA256SUMS
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}

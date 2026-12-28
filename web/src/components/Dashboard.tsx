@@ -88,7 +88,7 @@ export function Dashboard() {
       setData(await api.dashboard());
       setError(undefined);
     } catch (e) {
-      setError(`Couldn't reach the Nodecraft server (${(e as Error).message}). Is Nodecraft.Server running on :5180?`);
+      setError(`Couldn't reach the NodeGraph server (${(e as Error).message}). Is NodeGraph.Server running on :5180?`);
     }
   }, []);
 

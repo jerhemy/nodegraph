@@ -189,7 +189,7 @@ export function RunLog({ runId, focusNodeId }: RunLogProps) {
       <header className="toolbar">
         <a className="brand" href="#/">
           <img src="/favicon.svg" alt="" width={22} height={22} />
-          <span>Nodecraft</span>
+          <span>NodeGraph</span>
         </a>
         <a className="button back" href="#/"><ChevronLeft size={15} /> Workflows</a>
         <span className="toolbar-title">Run log</span>

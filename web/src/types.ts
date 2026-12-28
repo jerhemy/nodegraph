@@ -1,4 +1,4 @@
-// Mirrors Nodecraft.Abstractions descriptors and Nodecraft.Workflows definitions (camelCase JSON).
+// Mirrors NodeGraph.Abstractions descriptors and NodeGraph.Workflows definitions (camelCase JSON).
 
 export type PortKind =
   | 'any' | 'string' | 'integer' | 'number' | 'boolean' | 'dateTime' | 'duration'
@@ -159,7 +159,7 @@ export interface WorkflowSummary {
   origin?: WorkflowOrigin;
 }
 
-/** One workflow as a file for another Nodecraft: the graph and what it needs, no credential ids or secrets. */
+/** One workflow as a file for another NodeGraph: the graph and what it needs, no credential ids or secrets. */
 export interface WorkflowFile {
   format: string;
   formatVersion: number;

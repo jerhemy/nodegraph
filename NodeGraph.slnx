@@ -1,0 +1,16 @@
+<Solution>
+    <Project Path="src/NodeGraph.Abstractions.Generators/NodeGraph.Abstractions.Generators.csproj" />
+    <Project Path="src/NodeGraph.Abstractions/NodeGraph.Abstractions.csproj" />
+    <Project Path="src/NodeGraph.Engine/NodeGraph.Engine.csproj" />
+    <Project Path="src/NodeGraph.Nodes.Core/NodeGraph.Nodes.Core.csproj" />
+    <Project Path="src/NodeGraph.Workflows/NodeGraph.Workflows.csproj" />
+    <Project Path="src/NodeGraph.Runtime/NodeGraph.Runtime.csproj" />
+    <Project Path="src/NodeGraph.Desktop/NodeGraph.Desktop.csproj" />
+    <Project Path="src/NodeGraph.Server/NodeGraph.Server.csproj" />
+    <Project Path="tests/NodeGraph.Abstractions.Generators.Tests/NodeGraph.Abstractions.Generators.Tests.csproj" />
+    <Project Path="tests/NodeGraph.Abstractions.Tests/NodeGraph.Abstractions.Tests.csproj" />
+    <Project Path="tests/NodeGraph.Desktop.Tests/NodeGraph.Desktop.Tests.csproj" />
+    <Project Path="tests/NodeGraph.Engine.Tests/NodeGraph.Engine.Tests.csproj" />
+    <Project Path="tests/NodeGraph.Runtime.Tests/NodeGraph.Runtime.Tests.csproj" />
+    <Project Path="tests/NodeGraph.Server.Tests/NodeGraph.Server.Tests.csproj" />
+</Solution>

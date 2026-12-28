@@ -1,10 +1,10 @@
-# Nodecraft — Contracts Design
+# NodeGraph — Contracts Design
 
 Status: Draft · 2026-11-25
 
-> **Update 2026-11-29:** Nodecraft is now a single desktop app. The REST API and the web editor described below were removed; the editor is native (`src/Nodecraft.Desktop`) and calls `NodecraftService` in-process. Only webhooks listen on the network. The node, workflow, item and engine contracts are unchanged.
+> **Update 2026-11-29:** NodeGraph is now a single desktop app. The REST API and the web editor described below were removed; the editor is native (`src/NodeGraph.Desktop`) and calls `NodeGraphService` in-process. Only webhooks listen on the network. The node, workflow, item and engine contracts are unchanged.
 
-This document defines the contracts that everything else in Nodecraft builds on:
+This document defines the contracts that everything else in NodeGraph builds on:
 
 1. **Node SDK**: how a node declares its inputs, outputs, parameters and credentials.
 2. **Node descriptor**: the JSON the server sends the editor so it can draw nodes and validate links.
@@ -26,13 +26,13 @@ This document defines the contracts that everything else in Nodecraft builds on:
 
 | Assembly | Purpose | Depends on |
 |---|---|---|
-| `Nodecraft.Abstractions` | Node SDK: interfaces, attributes, port types, contexts. **Small and stable: this is the public plugin API.** Always loaded in the default `AssemblyLoadContext`. | — |
-| `Nodecraft.Abstractions.Generators` | Roslyn source generator that turns attributed node classes into descriptor plus binder code. | Roslyn |
-| `Nodecraft.Workflows` | Workflow definition model, JSON serialization, graph validation. | Abstractions |
-| `Nodecraft.Engine` | Graph planner, executor, trigger host, run persistence interfaces. | Abstractions, Workflows |
-| `Nodecraft.Server` | ASP.NET Core API, SignalR hub, scheduler, storage (SQLite/Postgres). | Engine |
-| `Nodecraft.Agent` | Worker agent that runs on each cluster node (RPi). Connects to the server, advertises its capabilities, runs dispatched jobs. Native AOT, `linux-arm64`. See section 8. | Abstractions, Engine (execution core only) |
-| `Nodecraft.Nodes.Core` | Built-in nodes: Manual Trigger, Schedule, Webhook, HTTP Request, If, Switch, Merge, Set, Code, Loop. | Abstractions |
+| `NodeGraph.Abstractions` | Node SDK: interfaces, attributes, port types, contexts. **Small and stable: this is the public plugin API.** Always loaded in the default `AssemblyLoadContext`. | — |
+| `NodeGraph.Abstractions.Generators` | Roslyn source generator that turns attributed node classes into descriptor plus binder code. | Roslyn |
+| `NodeGraph.Workflows` | Workflow definition model, JSON serialization, graph validation. | Abstractions |
+| `NodeGraph.Engine` | Graph planner, executor, trigger host, run persistence interfaces. | Abstractions, Workflows |
+| `NodeGraph.Server` | ASP.NET Core API, SignalR hub, scheduler, storage (SQLite/Postgres). | Engine |
+| `NodeGraph.Agent` | Worker agent that runs on each cluster node (RPi). Connects to the server, advertises its capabilities, runs dispatched jobs. Native AOT, `linux-arm64`. See section 8. | Abstractions, Engine (execution core only) |
+| `NodeGraph.Nodes.Core` | Built-in nodes: Manual Trigger, Schedule, Webhook, HTTP Request, If, Switch, Merge, Set, Code, Loop. | Abstractions |
 | `web/` | React + React Flow editor. | (REST/SignalR) |
 
 ---
@@ -143,7 +143,7 @@ Lifetime: a node instance is created **per execution** and resolved from DI, so 
 ### 2.3 Low-level contract (what the generator emits, and what the process boundary speaks)
 
 ```csharp
-namespace Nodecraft.Abstractions;
+namespace NodeGraph.Abstractions;
 
 public interface INode
 {
@@ -244,7 +244,7 @@ Built-in triggers. Schedule and Webhook are engine-hosted, so they don't need a 
 | **Polling** | The node's own loop calls `FireAsync` when it finds new data. | `ITriggerNode`, run by `TriggerHost` |
 | **Event** | Queue, file watcher, chat (Slack Socket Mode), MCP notification, and so on. | `ITriggerNode`, run by `TriggerHost` |
 
-`TriggerHost` (in `Nodecraft.Engine.Scheduling`) runs one instance of every other trigger type per active workflow. It restarts an instance when the node's parameters, credentials or type registration (a plugin update) change, keeps it running across unrelated edits, and backs off when it fails. Its runs have mode `trigger`.
+`TriggerHost` (in `NodeGraph.Engine.Scheduling`) runs one instance of every other trigger type per active workflow. It restarts an instance when the node's parameters, credentials or type registration (a plugin update) change, keeps it running across unrelated edits, and backs off when it fails. Its runs have mode `trigger`.
 
 Every workflow can also be run manually, even if it has a schedule trigger. A manual run fires the chosen trigger node with its test payload, the same way n8n's *Execute workflow* does.
 
@@ -330,7 +330,7 @@ CLR mapping, done by the generator:
   "description": "Sends an HTTP request and returns the response.",
   "kind": "action",                         // "action" | "trigger"
   "runsPer": "item",                        // derived from the primary input: "item" | "execution"
-  "package": { "id": "Nodecraft.Nodes.Core", "version": "0.1.0" },
+  "package": { "id": "NodeGraph.Nodes.Core", "version": "0.1.0" },
   "isolation": "inProcess",                 // "inProcess" | "worker"
   "inputs": [
     { "name": "url", "displayName": "URL", "type": { "kind": "string" },
@@ -528,18 +528,18 @@ The editor uses these to animate edges, show status badges on nodes, and fill in
 
 ## 7. Plugin packaging and isolation (contract level only)
 
-- A node package is a NuGet package that references `Nodecraft.Abstractions` and contains `[Node]` classes. It is loaded into its own collectible `AssemblyLoadContext`, reusing the RunCS isolation approach. `Nodecraft.Abstractions` and `System.Text.Json` are always shared from the default context.
+- A node package is a NuGet package that references `NodeGraph.Abstractions` and contains `[Node]` classes. It is loaded into its own collectible `AssemblyLoadContext`, reusing the RunCS isolation approach. `NodeGraph.Abstractions` and `System.Text.Json` are always shared from the default context.
 - A package can declare `isolation: worker`, or an admin can force it. The node then runs in a worker process that hosts the same `INode` contract and talks to the engine over gRPC:
   `Describe() → NodeDescriptor[]`, `Execute(nodeType, inputs, parameters, credentials) → stream(Log | Emit | Done | Error)`.
 - The Python worker and the MCP bridge implement that same gRPC service, so the engine doesn't care what language a node is written in.
 
 **Status (2026-11-26), single-file plugins:** a plugin can be one `.cs` file, a .NET 10 file-based app. Its `#:package` and `#:property` directives are its manifest. The server builds it with `dotnet build` in an isolated work folder (`data/plugin-builds/<name>`):
-- against the host's `Nodecraft.Abstractions` and source generator
+- against the host's `NodeGraph.Abstractions` and source generator
 - with AOT forced off
 - restoring only from the configured feeds, and only after you approve its packages (`data/plugin-approvals.json`)
 - writing NuGet's `packages.lock.json`, used in locked mode until the packages change.
 
-A `#:package Nodecraft.Abstractions@x` line only declares SDK compatibility. Builds are cached by content hash, and the folder is watched so changed files rebuild in the background. `plugins/ssh.cs` replaced the earlier `Nodecraft.Nodes.Ssh` project. See `src/Nodecraft.Runtime/PluginHosting`.
+A `#:package NodeGraph.Abstractions@x` line only declares SDK compatibility. Builds are cached by content hash, and the folder is watched so changed files rebuild in the background. `plugins/ssh.cs` replaced the earlier `NodeGraph.Nodes.Ssh` project. See `src/NodeGraph.Runtime/PluginHosting`.
 
 **Status (2026-11-26), hot loading:** plugins are added, updated and removed while the server runs.
 - `NodeTypeRegistry` keeps an immutable snapshot of node types, grouped by source. `ReplaceSource` swaps a plugin's node types in one step, and a plugin can't take over a type that another source provides.
@@ -551,12 +551,12 @@ A `#:package Nodecraft.Abstractions@x` line only declares SDK compatibility. Bui
   - **System.Text.Json's static caches.** Its reflection-emit member-accessor cache is static and keyed by member, so it pins every serialized plugin type. It's cleared through its `MetadataUpdateHandler` (`JsonMetadataCaches`), right after unloading and every 10 s while a version is waiting. Probes confirmed that creating nodes through DI doesn't pin anything, while any JSON round-trip did until the cache was cleared. `PluginUnloadTests` proves the freeing with weak references.
 
 **Status (2026-12-22), run listeners (SDK 0.1.1):** a plugin can hear of every finished run, so a result can be passed on without a node in each workflow.
-- **Contract** (`Nodecraft.Abstractions/RunListeners.cs`): a class marked `[RunListener(id, name)]` that implements `IRunListener.RunFinishedAsync(FinishedRun, IRunListenerContext, CancellationToken)`. `FinishedRun` is the run's id, workflow, status, what started it, times, result (its Workflow Output) and error, with no per-node data. The context gives a logger, parameters, credentials by slot and state.
+- **Contract** (`NodeGraph.Abstractions/RunListeners.cs`): a class marked `[RunListener(id, name)]` that implements `IRunListener.RunFinishedAsync(FinishedRun, IRunListenerContext, CancellationToken)`. `FinishedRun` is the run's id, workflow, status, what started it, times, result (its Workflow Output) and error, with no per-node data. The context gives a logger, parameters, credentials by slot and state.
 - **Discovery:** the generator lists listeners in the assembly's catalog (`INodeCatalog.Listeners`, a default member, so a catalog built against 0.1.0 still loads; diagnostics `DN0010`, `DN0011`). `NodeTypeRegistry.Listeners` (`RunListenerRegistry`) keeps them by source, swapped and removed with the plugin's node types.
-- **Host** (`Nodecraft.Engine/Listening/RunListenerHost.cs`): subscribes to `RunService.RunCompleted` and only queues the run (bounded, the oldest dropped when full). One worker tells each switched-on listener in turn, with a time limit; a failure or a timeout is logged and counted and never touches a run. An instance is made per run and nothing of a plugin is held between runs, so an unloaded version is freed (`RunListenerPluginTests`).
-- **Off by default.** `Nodecraft:Listeners:<id>` in the server's settings holds `Enabled`, `TimeoutSeconds`, `Parameters` and `Credentials` (slot → credential id). `GET /api/run-listeners` shows each listener's state and counts. Not built: switching one on from the Plugins page, and state that survives a restart (`INodeStateStore` is in memory).
+- **Host** (`NodeGraph.Engine/Listening/RunListenerHost.cs`): subscribes to `RunService.RunCompleted` and only queues the run (bounded, the oldest dropped when full). One worker tells each switched-on listener in turn, with a time limit; a failure or a timeout is logged and counted and never touches a run. An instance is made per run and nothing of a plugin is held between runs, so an unloaded version is freed (`RunListenerPluginTests`).
+- **Off by default.** `NodeGraph:Listeners:<id>` in the server's settings holds `Enabled`, `TimeoutSeconds`, `Parameters` and `Credentials` (slot → credential id). `GET /api/run-listeners` shows each listener's state and counts. Not built: switching one on from the Plugins page, and state that survives a restart (`INodeStateStore` is in memory).
 
-**Status (2026-11-26), folder plugins:** built (`PluginLoader` in `Nodecraft.Workflows`). A plugin is the `dotnet build` output of a project with `EnableDynamicLoading`, placed in a sub-folder of the server's plugins folder. It loads at startup into its own non-collectible `AssemblyLoadContext`; `Nodecraft.Abstractions` and the `Microsoft.Extensions.*.Abstractions` contracts are shared. The first plugin is `plugins/Nodecraft.Nodes.Ssh`. Not built yet: installing from NuGet packages, unloading or reloading without a restart, and worker isolation.
+**Status (2026-11-26), folder plugins:** built (`PluginLoader` in `NodeGraph.Workflows`). A plugin is the `dotnet build` output of a project with `EnableDynamicLoading`, placed in a sub-folder of the server's plugins folder. It loads at startup into its own non-collectible `AssemblyLoadContext`; `NodeGraph.Abstractions` and the `Microsoft.Extensions.*.Abstractions` contracts are shared. The first plugin is `plugins/NodeGraph.Nodes.Ssh`. Not built yet: installing from NuGet packages, unloading or reloading without a restart, and worker isolation.
 
 A separate design doc will cover packaging, isolation and workers in detail. A **remote agent** (section 8) is the same worker contract carried over the network, so local workers and Pi agents share one code path.
 
@@ -569,7 +569,7 @@ Target: one **control plane** (server + scheduler + storage) and N **agents**, o
 ### 8.1 Topology
 
 ```
-            ┌──────────────── Control plane (Nodecraft.Server) ────────────────┐
+            ┌──────────────── Control plane (NodeGraph.Server) ────────────────┐
  Editor ───▶│ REST/SignalR · Workflow store · Run store · Scheduler · Blobs  │
             │ Dispatcher ── job queue ── lease tracker ── package feed       │
             └───────▲───────────────▲───────────────▲───────────────────────┘
@@ -636,7 +636,7 @@ message JobOffer {
   "cpuCores": 4, "memoryMb": 8192, "model": "Raspberry Pi 5",
   "labels": { "gpio": "true", "camera": "csi", "zone": "garage" },
   "runtimes": ["dotnet", "python3.12"],
-  "cachedPackages": ["Nodecraft.Nodes.Core@0.1.0#sha256…"]
+  "cachedPackages": ["NodeGraph.Nodes.Core@0.1.0#sha256…"]
 }
 ```
 
@@ -689,7 +689,7 @@ Shipping data to a Pi and back for every node is wasteful. The planner groups no
 
 - An agent joins with a one-time **join token**. It then gets a per-agent identity (mTLS client certificate or signed JWT) that an admin can revoke.
 - Credentials are never stored on agents. They are sent per job, scoped and short-lived, and wiped when the job ends.
-- An agent runs as an unprivileged `nodecraft` user under systemd. The GPIO and camera groups are added only on Pis labelled for them.
+- An agent runs as an unprivileged `nodegraph` user under systemd. The GPIO and camera groups are added only on Pis labelled for them.
 
 ### 8.9 Cluster API additions
 
@@ -717,7 +717,7 @@ These are separate from cluster agents and need no new contract, only node types
 ## 10. Open questions
 
 1. ~~**Item model.**~~ **Decided:** connections carry item arrays, and each port is Single (`T`) or Many (`Items<T>`). See sections 2.2 and 5.4.
-2. ~~**Expression language.**~~ **Decided (for now):** a small built-in interpreter for an n8n-compatible subset of JavaScript (`Nodecraft.Engine.Expressions`): `$json`, `$('Node').item`, operators, ternaries, arrow functions for array methods, and string, `Math`, `JSON` and `Object` helpers. It has no assignment, loops or .NET access, so it is sandboxed by construction, and it needs no extra runtime on the Pis. Jint stays an option if users need full JavaScript. Full C# belongs in the Code node.
+2. ~~**Expression language.**~~ **Decided (for now):** a small built-in interpreter for an n8n-compatible subset of JavaScript (`NodeGraph.Engine.Expressions`): `$json`, `$('Node').item`, operators, ternaries, arrow functions for array methods, and string, `Math`, `JSON` and `Object` helpers. It has no assignment, loops or .NET access, so it is sandboxed by construction, and it needs no extra runtime on the Pis. Jint stays an option if users need full JavaScript. Full C# belongs in the Code node.
 3. **Multi-user.** Is this single-user or self-hosted only to start, or are users, roles and per-user credentials needed from day one? The answer affects the credential and storage contracts.
 4. **Target framework.** .NET 10 LTS is assumed, and partial properties require C# 13+.
 5. **Sub-workflows.** Should a workflow be callable as a node (`flow.execute-workflow`) with typed inputs and outputs that come from its trigger and a *Return* node? This is likely yes, and the contract would fit naturally.
@@ -733,10 +733,10 @@ These are separate from cluster agents and need no new contract, only node types
 3. `Server`: REST API, SignalR, SQLite persistence, the Schedule and Webhook triggers.
 4. `web/` editor: palette from descriptors, React Flow canvas with typed handles, side panel, run inspector.
 5. Plugin packages through RunCS-style isolation.
-6. gRPC worker protocol (section 8.2), first with the control plane's in-process local agent, then `Nodecraft.Agent` on the Pis: placement, leases, `spread` item partitioning.
+6. gRPC worker protocol (section 8.2), first with the control plane's in-process local agent, then `NodeGraph.Agent` on the Pis: placement, leases, `spread` item partitioning.
 7. Python runtime on agents, the MCP bridge, and the `ai.agent` node.
 
-**Status (2026-11-26):** steps 1 and 4 are done. Step 2 is done: `Nodecraft.Engine` has the executor, expressions, run service and the in-process `LocalNodeDispatcher`. Step 3 is partly done: the REST API, the Schedule and Webhook triggers, and JSON file storage for workflows and runs are built. SignalR and SQLite are not; the editor polls `GET /api/runs/{id}`.
+**Status (2026-11-26):** steps 1 and 4 are done. Step 2 is done: `NodeGraph.Engine` has the executor, expressions, run service and the in-process `LocalNodeDispatcher`. Step 3 is partly done: the REST API, the Schedule and Webhook triggers, and JSON file storage for workflows and runs are built. SignalR and SQLite are not; the editor polls `GET /api/runs/{id}`.
 
 **How the engine dispatches.** The executor resolves everything a node needs into a self-contained `NodeJob`: input items, paired Single values, evaluated expressions, parameters and credential ids. It then hands the job to `INodeDispatcher`. A job needs nothing else from the run, so an agent can execute one as-is.
 

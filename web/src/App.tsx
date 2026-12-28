@@ -20,7 +20,7 @@ import {
   type FlowEdge, type FlowNode, type Registry,
 } from './workflow';
 
-const nodeTypes = { nodecraft: NodeCard };
+const nodeTypes = { nodegraph: NodeCard };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -135,7 +135,7 @@ export function App({ workflowId, onDirtyChange }: AppProps) {
           setLoadError(`Workflow ${workflowId} doesn't exist. It may have been deleted.`);
         }
       } catch (e) {
-        setLoadError(`Couldn't reach the Nodecraft server (${(e as Error).message}). Is Nodecraft.Server running on :5180?`);
+        setLoadError(`Couldn't reach the NodeGraph server (${(e as Error).message}). Is NodeGraph.Server running on :5180?`);
       }
     })();
   }, [load, workflowId]);
@@ -297,7 +297,7 @@ export function App({ workflowId, onDirtyChange }: AppProps) {
       const config = createNodeConfig(descriptor, at, new Set(ns.map((n) => n.data.config.name)));
       return [
         ...ns.map((n) => ({ ...n, selected: false })),
-        { id: config.id, type: 'nodecraft', position: at, data: { config }, selected: true },
+        { id: config.id, type: 'nodegraph', position: at, data: { config }, selected: true },
       ];
     });
     changed();

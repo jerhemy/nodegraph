@@ -10,7 +10,7 @@ const same = (a: PortType, b: PortType): boolean =>
   (a.element === undefined) === (b.element === undefined) &&
   (a.element === undefined || same(a.element, b.element!));
 
-/** Same rules as PortType.Check in Nodecraft.Abstractions (contracts design, section 3.2). */
+/** Same rules as PortType.Check in NodeGraph.Abstractions (contracts design, section 3.2). */
 export function checkConnection(from: PortType, to: PortType): Compatibility {
   if (to.kind === 'any' || to.kind === 'json') return 'compatible';
   if (same(from, to)) return 'compatible';

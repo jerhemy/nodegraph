@@ -9,6 +9,12 @@ import { Plugins } from './components/Plugins';
 import { RunLog } from './components/RunLog';
 import './styles.css';
 
+// What the editor remembered in this browser under its old name (pane widths, run inputs) carries over.
+for (const key of Object.keys(localStorage)) {
+  const renamed = key.replace(/^nodecraft\./, 'nodegraph.');
+  if (renamed !== key && localStorage.getItem(renamed) === null) localStorage.setItem(renamed, localStorage.getItem(key)!);
+}
+
 // The plugin editor brings a code editor along: loaded only when it's opened.
 const PluginEditor = lazy(() => import('./components/PluginEditor').then((m) => ({ default: m.PluginEditor })));
 

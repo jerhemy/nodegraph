@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>NodeGraph web server: the REST API and the browser-based editor (web/), on the shared NodeGraph runtime.</Description>
+    <!--
+      data/ and plugins/ are runtime folders (workflows, runs, credentials, plugin work copies), not project content.
+      Without this, the plugin work copies (data/plugin-builds/*/name.cs) would be compiled into the server, and
+      data JSON would be copied to the output.
+    -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);data/**;plugins/**;out/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- NodeGraph itself (storage, engine, scheduler, plugins, credentials, webhooks), shared with the desktop app. -->
+    <ProjectReference Include="..\NodeGraph.Runtime\NodeGraph.Runtime.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NodeGraph.Server.Tests" />
+  </ItemGroup>
+
+</Project>

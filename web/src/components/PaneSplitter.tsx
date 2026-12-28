@@ -9,8 +9,8 @@ export interface PaneLimits {
 }
 
 // As in the desktop app: the Nodes pane 180–560 px, the inspector 260–720 px.
-export const PALETTE: PaneLimits = { key: 'nodecraft.pane.palette', initial: 236, min: 180, max: 560 };
-export const INSPECTOR: PaneLimits = { key: 'nodecraft.pane.inspector', initial: 320, min: 260, max: 720 };
+export const PALETTE: PaneLimits = { key: 'nodegraph.pane.palette', initial: 236, min: 180, max: 560 };
+export const INSPECTOR: PaneLimits = { key: 'nodegraph.pane.inspector', initial: 320, min: 260, max: 720 };
 
 const clamp = (value: number, limits: PaneLimits) => Math.round(Math.min(limits.max, Math.max(limits.min, value)));
 

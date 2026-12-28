@@ -1,7 +1,7 @@
 {
-  "name": "nodecraft-tools",
+  "name": "nodegraph-tools",
   "private": true,
-  "description": "Regenerates src/Nodecraft.Desktop/Icons.g.cs: npm install, then node gen-icons.mjs",
+  "description": "Regenerates src/NodeGraph.Desktop/Icons.g.cs: npm install, then node gen-icons.mjs",
   "type": "module",
   "devDependencies": {
     "lucide-react": "0.468.0"

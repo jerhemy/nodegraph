@@ -316,7 +316,7 @@ export function PluginEditor({ name: initialName, onDirtyChange }: { name?: stri
           </div>
           <div className="plugin-actions">
             {path && (
-              <span className="muted small plugin-path" title="Edit it in your IDE too: the plugins folder has the files IDEs need to find the Nodecraft SDK">
+              <span className="muted small plugin-path" title="Edit it in your IDE too: the plugins folder has the files IDEs need to find the NodeGraph SDK">
                 <FolderOpen size={13} /> {path}
               </span>
             )}

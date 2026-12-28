@@ -219,7 +219,7 @@ input[type="checkbox"] { width: auto; accent-color: var(--accent); }
 /* ---------------------------------------------------------------- canvas + nodes */
 
 .react-flow { --xy-background-pattern-dots-color-default: var(--dot); --xy-background-color-default: var(--canvas); }
-.react-flow__node-nodecraft { padding: 0; border: 0; background: none; }
+.react-flow__node-nodegraph { padding: 0; border: 0; background: none; }
 
 .node-card {
   min-width: 190px;

@@ -105,7 +105,7 @@ export function PluginBrowser({ onInstalled }: { onInstalled: (name: string) => 
       ...plugin.tools.map((t) => `• program ${t}`),
     ];
     const message = `${plugin.installed ? 'Update' : 'Install'} ${plugin.title ?? plugin.name} from ${plugin.repository}?\n\n`
-      + 'A plugin is C# code that runs inside Nodecraft with its permissions. Only install plugins you trust.'
+      + 'A plugin is C# code that runs inside NodeGraph with its permissions. Only install plugins you trust.'
       + (plugin.installed ? '\n\nThis replaces your copy of the plugin, including any changes you made to it.' : '')
       + (needs.length > 0 ? `\n\nIt also needs these, which you approve on the Plugins page before anything is downloaded:\n${needs.join('\n')}` : '');
     if (!window.confirm(message)) return;
@@ -153,7 +153,7 @@ export function PluginBrowser({ onInstalled }: { onInstalled: (name: string) => 
           <strong>No plugins yet</strong>
           <span className="muted">
             {catalog.repositories.length === 0
-              ? <>No plugin repositories are set up (<code>Nodecraft:Plugins:Repositories</code>).</>
+              ? <>No plugin repositories are set up (<code>NodeGraph:Plugins:Repositories</code>).</>
               : <>Add a folder to the repository with the plugin's <code>name.cs</code> file and a <code>README.md</code>.</>}
           </span>
         </div>

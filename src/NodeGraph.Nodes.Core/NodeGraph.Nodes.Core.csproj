@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Built-in NodeGraph nodes: triggers, flow control, item shaping, HTTP and text.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NodeGraph.Abstractions\NodeGraph.Abstractions.csproj" />
+    <ProjectReference Include="..\NodeGraph.Abstractions.Generators\NodeGraph.Abstractions.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

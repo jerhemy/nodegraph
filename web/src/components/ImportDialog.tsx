@@ -124,7 +124,7 @@ export function ImportDialog({ onClose }: { onClose: (imported: number) => void 
         <input id="import-files" type="file" accept=".json,.zip,application/json,application/zip" multiple disabled={busy}
           onChange={(e) => void choose(e.target.files)} />
         <p className="hint">
-          Files exported from Nodecraft (<code>.workflow.json</code>), or a zip of them. Each arrives as a new, inactive
+          Files exported from NodeGraph (<code>.workflow.json</code>), or a zip of them. Each arrives as a new, inactive
           workflow: nothing runs until you switch it on. Credentials never travel in a file, so you pick yours here.
         </p>
       </div>
@@ -160,7 +160,7 @@ export function ImportDialog({ onClose }: { onClose: (imported: number) => void 
                 <p className="import-line danger small" key={`${m.type}@${m.typeVersion}`}>
                   <span>
                     <code>{m.type}</code> v{m.typeVersion}
-                    {m.plugin ? <> comes from the plugin <a href="#/plugins">{m.plugin}</a>{m.pluginVersion ? ` (${m.pluginVersion})` : ''}</> : ' isn\'t a node type this Nodecraft has'}
+                    {m.plugin ? <> comes from the plugin <a href="#/plugins">{m.plugin}</a>{m.pluginVersion ? ` (${m.pluginVersion})` : ''}</> : ' isn\'t a node type this NodeGraph has'}
                     ; used by {m.nodes.join(', ')}.
                   </span>
                 </p>

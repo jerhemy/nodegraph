@@ -3,7 +3,7 @@
 **/node_modules/
 **/out/
 web/dist/
-src/Nodecraft.Server/data/
+src/NodeGraph.Server/data/
 plugins/Directory.*
 .git/
 .github/
