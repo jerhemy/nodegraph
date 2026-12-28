@@ -36,7 +36,7 @@ public sealed class EmailPluginTests(RepositoryPluginsFixture nodegraph) : IClas
         await PluginWait.LoadedAsync(nodegraph.Service, "email");
 
         var types = nodegraph.Service.NodeTypes().Where(t => t.Type.StartsWith("email.", StringComparison.Ordinal)).ToDictionary(t => t.Type);
-        Assert.Equal(["email.flag", "email.move", "email.read", "email.received", "email.send"], types.Keys.Order());
+        Assert.Equal(["email.flag", "email.move", "email.read", "email.received", "email.send", "email.state"], types.Keys.Order());
         Assert.All(types.Values, t => Assert.Equal("Email", t.Category));
 
         var smtp = nodegraph.Service.CredentialTypes().Single(t => t.Type == "email.smtp");
@@ -374,6 +374,43 @@ public sealed class EmailPluginTests(RepositoryPluginsFixture nodegraph) : IClas
         Assert.Contains(@"\Seen", invoice.Flags);
         Assert.DoesNotContain(@"\Seen", other.Flags);
         Assert.DoesNotContain(@"\Flagged", other.Flags);
+        Assert.Equal(2, imap.Messages().Count);
+    }
+
+    [PluginsRepositoryFact]
+    public async Task Email_state_says_which_messages_are_read_and_changes_nothing()
+    {
+        await PluginWait.LoadedAsync(nodegraph.Service, "email");
+        await using var imap = new FakeImapServer();
+        var invoice = imap.Add(Invoice);
+        var hello = imap.Add(Plain("Hello", "bob@example.com"), seen: true);
+        var credential = await CredentialAsync("email.mailbox", imap.Port);
+
+        var byUid = await nodegraph.RunAsync(UidWorkflow(credential, "email.state", $"[{invoice.Uid}, {hello.Uid}, 999]", """{ "security": "none" }"""));
+        var byId = await nodegraph.RunAsync(NodeGraphFixture.Workflow($$$"""
+            {
+              "name": "State",
+              "nodes": [
+                { "id": "t", "type": "core.manual-trigger", "name": "Start" },
+                { "id": "n", "type": "email.state", "name": "State", "parameters": { "security": "none" },
+                  "inputs": { "messageIds": { "value": ["<invoice-42@example.com>", "gone@example.com"] }, "folder": { "value": "INBOX" } },
+                  "credentials": { "server": "{{{credential}}}" } }
+              ],
+              "connections": [ { "id": "c1", "from": { "node": "t", "port": "fired" }, "to": { "node": "n", "port": "trigger" } } ]
+            }
+            """));
+
+        Assert.True(byUid.Nodes["n"].Status == NodeRunStatus.Succeeded, byUid.Nodes["n"].Error?.Message);
+        Assert.True(byId.Nodes["n"].Status == NodeRunStatus.Succeeded, byId.Nodes["n"].Error?.Message);
+        var uids = Assert.Single(byUid.Nodes["n"].Outputs!["state"]).Json!;
+        Assert.Equal([hello.Uid.ToString()], uids["read"]!.AsArray().Select(u => u!.GetValue<string>()));
+        Assert.Equal([invoice.Uid.ToString()], uids["unread"]!.AsArray().Select(u => u!.GetValue<string>()));
+        Assert.Equal(["999"], uids["missing"]!.AsArray().Select(u => u!.GetValue<string>()));
+        var ids = Assert.Single(byId.Nodes["n"].Outputs!["state"]).Json!;
+        Assert.Empty(ids["read"]!.AsArray());
+        Assert.Equal(["invoice-42@example.com"], ids["unread"]!.AsArray().Select(u => u!.GetValue<string>()));
+        Assert.Equal(["gone@example.com"], ids["missing"]!.AsArray().Select(u => u!.GetValue<string>()));
+        Assert.DoesNotContain(@"\Seen", invoice.Flags); // looking didn't mark it read
         Assert.Equal(2, imap.Messages().Count);
     }
 
