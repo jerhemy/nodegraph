@@ -53,23 +53,46 @@ public sealed class FileWorkflowStore : IWorkflowStore
     public async Task<IReadOnlyList<WorkflowSummary>> ListAsync(CancellationToken ct)
     {
         var summaries = new List<WorkflowSummary>();
-        foreach (var file in Directory.EnumerateFiles(_directory, "*.json"))
+        await _lock.WaitAsync(ct);
+        try
         {
-            var workflow = await ReadAsync(file, ct);
-            if (workflow is not null)
+            foreach (var file in Directory.EnumerateFiles(_directory, "*.json"))
             {
-                summaries.Add(new(workflow.Id, workflow.Name, workflow.Revision, workflow.Active, workflow.UpdatedAt, workflow.Nodes.Count)
+                var workflow = await ReadAsync(file, ct);
+                if (workflow is not null)
                 {
-                    Origin = workflow.Origin,
-                });
+                    summaries.Add(new(workflow.Id, workflow.Name, workflow.Revision, workflow.Active, workflow.UpdatedAt, workflow.Nodes.Count)
+                    {
+                        Origin = workflow.Origin,
+                    });
+                }
             }
+        }
+        finally
+        {
+            _lock.Release();
         }
 
         return summaries.OrderByDescending(s => s.UpdatedAt).ToList();
     }
 
-    public Task<WorkflowDefinition?> GetAsync(string id, CancellationToken ct) =>
-        IsValidId(id) ? ReadAsync(PathFor(id), ct) : Task.FromResult<WorkflowDefinition?>(null);
+    public async Task<WorkflowDefinition?> GetAsync(string id, CancellationToken ct)
+    {
+        if (!IsValidId(id))
+        {
+            return null;
+        }
+
+        await _lock.WaitAsync(ct);
+        try
+        {
+            return await ReadAsync(PathFor(id), ct);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
 
     public async Task<WorkflowDefinition> CreateAsync(WorkflowDefinition workflow, CancellationToken ct)
     {
@@ -150,6 +173,8 @@ public sealed class FileWorkflowStore : IWorkflowStore
         }
     }
 
+    // Called with the lock held: a file that is open for reading can't be saved over or deleted (the scheduler lists
+    // the workflows in the background after every save).
     private async Task<WorkflowDefinition?> ReadAsync(string path, CancellationToken ct)
     {
         if (!File.Exists(path))

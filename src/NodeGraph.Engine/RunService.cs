@@ -134,9 +134,12 @@ public sealed class RunService(
 
     public async Task<IReadOnlyList<RunSummary>> ListAsync(string workflowId, int limit, CancellationToken cancellationToken)
     {
+        // The runs in flight first: a run is saved before it stops being in flight, so one that finishes while this
+        // reads is in one list or both, never in neither.
+        var active = ActiveRuns(workflowId);
         var saved = await store.ListAsync(workflowId, limit, cancellationToken).ConfigureAwait(false);
-        return ActiveRuns(workflowId)
-            .Concat(saved.Where(s => !_active.ContainsKey(s.Id)))
+        return active
+            .Concat(saved.Where(s => active.All(a => a.Id != s.Id)))
             .OrderByDescending(s => s.Id, StringComparer.Ordinal)
             .Take(limit)
             .ToList();

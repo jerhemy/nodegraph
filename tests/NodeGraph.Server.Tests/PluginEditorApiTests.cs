@@ -55,7 +55,8 @@ public sealed class PluginEditorApiTests : IClassFixture<PluginEditorApiTests.Fa
         // Creating it again is refused; saving over it is fine.
         var again = await _client.PutAsJsonAsync("/api/plugins/greeter/source", new { text, create = true });
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync("/api/plugins/greeter/source", new { text })).StatusCode);
+        var over = await _client.PutAsJsonAsync("/api/plugins/greeter/source", new { text });
+        Assert.True(over.StatusCode == HttpStatusCode.OK, $"{(int)over.StatusCode}: {await over.Content.ReadAsStringAsync()}");
 
         var source = (await _client.GetFromJsonAsync<JsonObject>("/api/plugins/greeter/source"))!;
         Assert.Equal(text, source["text"]!.GetValue<string>());

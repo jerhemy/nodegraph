@@ -72,7 +72,7 @@ public sealed partial class PluginManager
         var path = SourcePath(name);
         var temp = path + ".saving";
         File.WriteAllText(temp, text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-        File.Move(temp, path, overwrite: true);
+        Replace(temp, path);
 
         if (_entries.TryGetValue(FileKey(name), out var entry))
         {
@@ -81,6 +81,24 @@ public sealed partial class PluginManager
 
         Enqueue(() => ReloadFileAsync(name, refreshLock: false, null));
         return Get(name);
+    }
+
+    // On Windows a file can't be replaced while something has it open, and a plugin's source is opened briefly by the
+    // rebuild the previous save started (and by editors and virus scanners), so a refusal is tried again for a moment.
+    private static void Replace(string temp, string path)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(temp, path, overwrite: true);
+                return;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException && attempt < 20)
+            {
+                Thread.Sleep(25);
+            }
+        }
     }
 
     /// <summary>Deletes a single-file plugin's source; its nodes are unloaded straight away.</summary>
