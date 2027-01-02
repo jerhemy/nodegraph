@@ -494,5 +494,35 @@ public sealed class SshPluginTests(RepositoryPluginsFixture nodegraph) : IClassF
         var node = run.Nodes["ssh"];
         Assert.Equal(Engine.Runs.NodeRunStatus.Failed, node.Status);
         Assert.StartsWith("Couldn't connect to 127.0.0.1:1", node.Error!.Message);
+
+        // With 'Fail on connection error' off, every host that can't be reached is a result, and the run goes on.
+        var list = NodeGraphFixture.Workflow($$$"""
+            {
+              "name": "SSH list",
+              "nodes": [
+                { "id": "t", "type": "core.manual-trigger", "name": "Start", "parameters": { "testPayload": ["127.0.0.1:1", "127.0.0.1:2"] } },
+                { "id": "ssh", "type": "ssh.command", "name": "Uptime",
+                  "parameters": { "timeoutSeconds": 5, "failOnConnectionError": false },
+                  "inputs": { "host": { "expression": "{{ $json }}" }, "command": { "value": "uptime" } },
+                  "credentials": { "login": "{{{credential}}}" } }
+              ],
+              "connections": [
+                { "id": "c", "from": { "node": "t", "port": "fired" }, "to": { "node": "ssh", "port": "trigger" } }
+              ]
+            }
+            """);
+
+        run = await nodegraph.RunAsync(list);
+
+        node = run.Nodes["ssh"];
+        Assert.True(node.Status == Engine.Runs.NodeRunStatus.Succeeded, node.Error?.Message);
+        var results = node.Outputs!["result"].Select(i => i.Json!).ToList();
+        Assert.Equal([1, 2], results.Select(r => r["port"]!.GetValue<int>()));
+        Assert.All(results, r =>
+        {
+            Assert.Equal(-1, r["exitCode"]!.GetValue<int>());
+            Assert.StartsWith("Couldn't connect to 127.0.0.1:", r["stderr"]!.GetValue<string>());
+            Assert.Null(r["data"]);
+        });
     }
 }
