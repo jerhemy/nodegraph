@@ -41,7 +41,7 @@ public sealed class ScreenTests
         """;
 
     [AvaloniaFact]
-    public async Task Credentials_screen_creates_a_credential_and_keeps_its_secret_write_only()
+    public async Task Credentials_screen_creates_a_credential_and_hides_its_secret_until_asked()
     {
         using var home = new TempHome();
         await using var backend = await home.StartAsync();
@@ -65,9 +65,16 @@ public sealed class ScreenTests
         Assert.Equal(["password"], created.SecretsSet);
         Assert.NotNull(FindText(page, "API user"));
 
-        // Editing shows the saved secret as "Saved and encrypted", never its value.
+        // Editing shows the saved secret as "Saved and encrypted", not its value, until Show is clicked.
         Click(page.GetLogicalDescendants().OfType<Button>().First(b => b.Classes.Contains("row") && FindText(b, "API user") is not null));
         Assert.NotNull(FindText(page, "Saved and encrypted"));
+        Assert.DoesNotContain(page.GetLogicalDescendants().OfType<TextBox>(), b => b.Text == "hunter2");
+
+        Click(FindButton(page, "Show")!);
+        await Until(() => page.GetLogicalDescendants().OfType<TextBox>().Any(b => b.Text == "hunter2"));
+        Assert.True(page.GetLogicalDescendants().OfType<TextBox>().Single(b => b.Text == "hunter2").IsReadOnly);
+
+        Click(FindButton(page, "Hide")!);
         Assert.DoesNotContain(page.GetLogicalDescendants().OfType<TextBox>(), b => b.Text == "hunter2");
     }
 

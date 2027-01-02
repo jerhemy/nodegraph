@@ -1,7 +1,8 @@
-import { Clock, Copy, Download, FilePlus, FileUp, Hand, Play, Search, Trash2, Webhook, Workflow } from 'lucide-react';
+import { Archive, Clock, Copy, Download, FilePlus, FileUp, Hand, Play, Search, Trash2, Webhook, Workflow } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import type { DashboardResponse, DashboardTrigger, DashboardWorkflow, RunSummary, WorkflowOrigin } from '../types';
+import { BackupDialog } from './BackupDialog';
 import { ImportDialog, originLabel } from './ImportDialog';
 import { formatDuration, formatWhen } from './RunPanel';
 import { useRunInputs, workflowInputs } from './RunInputs';
@@ -81,6 +82,7 @@ export function Dashboard() {
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'error' }>();
   const [busy, setBusy] = useState<string>();
   const [importing, setImporting] = useState(false);
+  const [backingUp, setBackingUp] = useState(false);
   const { ask: askInputs, dialog: inputsDialog } = useRunInputs();
 
   const refresh = useCallback(async () => {
@@ -164,7 +166,11 @@ export function Dashboard() {
           }
         }} />
       )}
+      {backingUp && <BackupDialog onClose={() => setBackingUp(false)} />}
       <TopNav current="workflows">
+        <button className="button" onClick={() => setBackingUp(true)} aria-label="Back up or restore" title="Back up this whole NodeGraph to a file, or restore it from one">
+          <Archive size={15} /> <span className="hide-narrow">Backup</span>
+        </button>
         <button className="button" onClick={() => setImporting(true)} aria-label="Import workflows" title="Import workflow files, or a zip of them">
           <FileUp size={15} /> <span className="hide-narrow">Import</span>
         </button>

@@ -30,7 +30,7 @@ public sealed record StoredCredential
     public List<string> SecretFields { get; init; } = [];
 }
 
-/// <summary>What the editor sees of a credential. Never contains secret values.</summary>
+/// <summary>What the editor lists of a credential. Never contains secret values: those are asked for one credential at a time.</summary>
 public sealed record CredentialSummary(
     string Id,
     string Name,
@@ -193,6 +193,11 @@ public sealed class EncryptedCredentialStore
 
         return json;
     }
+
+    /// <summary>The saved secret values, decrypted, for the editor's "Show". Null when there's no such credential.</summary>
+    /// <exception cref="NodeExecutionException">The keys that encrypted them are gone.</exception>
+    public async Task<IReadOnlyDictionary<string, string>?> RevealAsync(string id, CancellationToken ct) =>
+        await GetAsync(id, ct) is { } credential ? Unprotect(credential) : null;
 
     private StoredCredential Apply(StoredCredential current, SaveCredentialRequest request, CredentialTypeDescriptor type,
         Dictionary<string, string> existingSecrets)

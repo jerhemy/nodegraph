@@ -108,6 +108,18 @@ A workflow travels to another NodeGraph as a file (`Name.workflow.json`). In the
 - **How it arrives:** always as a new workflow (never over an existing one; a taken name gets "(imported)"), always inactive, and marked *Imported* on the Workflows page and in the workflow's settings. The mark is set by the import and a save can't change or remove it. Read what its nodes do before you switch it on.
 - **From another program:** `GET /api/workflows/{id}/export` (add `?download=true` for a file name), `GET /api/workflows/export?ids=a,b` (a zip), `POST /api/workflows/import/check` (the file as the body: what is missing and which credentials to pick; saves nothing), `POST /api/workflows/import` (`{ "file": …, "credentials": { "<node id>": { "<slot>": "<credential id>" } }, "name": …, "origin": { "kind": "draft", "by": "…", "note": "…" } }`; the last three optional), and `POST /api/workflows/import/unpack` (a zip as the body: its files, read and handed back). A program that hands over a workflow it wrote says so with `origin.kind` `draft`: it arrives the same way, marked as a draft by that program. A file's `extensions` object is for other programs' own additions; NodeGraph accepts and ignores it.
 
+### Backup and restore
+
+A backup is the whole install in one zip, made to bring the same NodeGraph back (after a move, a rebuild, a mistake). In the web editor: *Backup* on the Workflows page.
+
+- **What is in it:** every workflow with its id and whether it was active, every credential **together with the keys that decrypt them** (`data/credentials`, `data/credentials.json`, `data/keys`), run history (optional), `plugin-approvals.json` and the plugins folder (what starts with a dot at its top, such as `.git`, is left out). The files folder (`NodeGraph:FilesPath`) is added only if you ask. **Not in it:** plugin builds, downloaded tools and NuGet packages, which are made again.
+- **It holds secrets.** Whoever has the file has every saved secret, and run history records the data that went through the runs. The zip isn't encrypted: keep it where you would keep the passwords themselves.
+- **A restore replaces, it doesn't merge.** The file is uploaded and checked first, and you are shown what it holds beside what is here; nothing has changed yet. When you confirm, NodeGraph restarts and puts the backup in place as it starts, before anything is read: runs that were going are stopped by the restart. What was here before is kept in `data/replaced-by-restore-<time>` (one such folder: the next restore deletes it). A backup made without run history leaves the run history that is here.
+- **The restart:** in Docker the container comes back by itself (`restart: unless-stopped`). Run any other way, NodeGraph stops and you start it again. Plugins are built again on that first start, without asking for approval a second time, which takes a moment and needs the network.
+- **Active workflows** come back active, so their schedules and triggers start again. Tick *Restore every workflow inactive* when the NodeGraph the backup came from is still running, or both would run them.
+- **Windows:** there the keys are protected for the Windows user (DPAPI), so a backup made on Windows gives back its credentials only to that user on that computer. A backup made in Docker or on Linux works anywhere.
+- **From another program:** `GET /api/backup` (`?runs=false` leaves run history out, `?files=true` adds the files folder), `POST /api/backup/restore` (the zip as the body, `Content-Type: application/zip`: checks and unpacks it, and answers with what it holds), `GET` and `DELETE /api/backup/restore` (the upload that is waiting; throw it away), and `POST /api/backup/restore/apply` (`{ "inactive": false, "restart": true }`, both optional; with `restart` false the restore happens whenever NodeGraph next starts).
+
 ### Editing
 
 - **Add nodes** by dragging them from the palette onto the canvas, or by clicking one (it lands in the middle of the view). Search filters the palette; Enter adds the first match.
@@ -258,11 +270,11 @@ Logins and keys that nodes use. Each credential type comes from the nodes that u
 
 Manage them on the **Credentials** page (in the toolbar):
 
-- **Secrets are write-only.** They're encrypted on this computer and never shown again. When you edit a credential, each secret shows *Saved and encrypted* with *Replace* and *Clear*, and the other fields stay editable.
+- **Secrets stay hidden until you ask.** They're encrypted on this computer. When you edit a credential, each secret shows *Saved and encrypted* with *Show*, *Replace* and *Clear*, and the other fields stay editable. *Show* displays the saved value (in the browser editor, with *Copy*); the list never carries secret values. Over the API that is `GET /api/credentials/{id}/secrets`: like the rest of the API it has no login, so whoever can reach the server can read saved secrets.
 - **Private keys:** paste them or use *Load from file…*. The form warns if you paste a public key, or text that isn't a private key, and asks for the passphrase when the key is encrypted.
 - **Using a credential:** a node's *Credentials* section in the inspector has a picker of matching credentials and *+ New*, which opens the Credentials page with that type chosen; once you create it, the app goes back to the node and picks it. The list shows which workflows use each credential, and deleting one warns you if any do.
 
-**Storage:** each credential is a file in `data/credentials/`. Secret fields are encrypted with ASP.NET Core Data Protection, using keys in `data/keys`, which are themselves protected with your Windows account (DPAPI) on Windows. **Back up `data/keys` together with `data/credentials`:** without the keys, saved secrets can't be decrypted and must be re-entered. On Linux and macOS the key files aren't encrypted, so restrict that folder's permissions.
+**Storage:** each credential is a file in `data/credentials/`. Secret fields are encrypted with ASP.NET Core Data Protection, using keys in `data/keys`, which are themselves protected with your Windows account (DPAPI) on Windows. **Back up `data/keys` together with `data/credentials`:** without the keys, saved secrets can't be decrypted and must be re-entered. A backup (*Backup* on the Workflows page) takes both. On Linux and macOS the key files aren't encrypted, so restrict that folder's permissions.
 
 **Credentials file:** ids from `data/credentials.json` also resolve. String values there can use `env:NAME` or `file:path` (`~` is your home folder).
 

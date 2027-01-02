@@ -377,7 +377,7 @@ export interface CredentialSummary {
   source: 'store' | 'file';
   createdAt?: string;
   updatedAt?: string;
-  /** Non-secret field values. Secret values are never sent. */
+  /** Non-secret field values. Secret values aren't here: api.credentialSecrets fetches them. */
   fields: Record<string, string>;
   /** Secret fields that have a saved value. */
   secretsSet: string[];
@@ -516,4 +516,28 @@ export interface PluginCatalog {
   repositories: CatalogRepository[];
   plugins: CatalogPlugin[];
   fetchedAt: string;
+}
+
+/** How many of each thing an install or a backup holds. */
+export interface BackupContents {
+  workflows: number;
+  credentials: number;
+  runs: number;
+  plugins: number;
+}
+
+/** A backup that was uploaded and waits to replace what is here when NodeGraph restarts. */
+export interface StagedRestore {
+  backup: {
+    createdAt: string;
+    version?: string;
+    runs: boolean;
+    files: boolean;
+    contents: BackupContents;
+  };
+  /** What is here now, and would be replaced. */
+  current: BackupContents;
+  warnings: string[];
+  /** Confirmed: the next start applies it. */
+  applying: boolean;
 }

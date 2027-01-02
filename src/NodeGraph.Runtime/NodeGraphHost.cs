@@ -82,10 +82,14 @@ public static class NodeGraphHost
         // Plugins are loaded here, then kept current while NodeGraph runs (added, updated and removed without a restart).
         var root = builder.Environment.ContentRootPath;
         var dataRoot = Path.GetFullPath(builder.Configuration["NodeGraph:DataPath"] ?? "data", root);
+        var pluginsRoot = Path.GetFullPath(builder.Configuration["NodeGraph:PluginsPath"] ?? "plugins", root);
+        var filesRoot = builder.Configuration["NodeGraph:FilesPath"] is { Length: > 0 } files ? Path.GetFullPath(files, root) : null;
+        // A restore that was confirmed before this start replaces the data now, before anything reads it.
+        var restoreLog = InstallBackup.ApplyPending(dataRoot, pluginsRoot, filesRoot, TimeProvider.System);
         var pluginOptions = builder.Configuration.GetSection("NodeGraph:Plugins");
         var registry = new NodeTypeRegistry([typeof(IfNode).Assembly]);
         var pluginManager = new PluginManager(
-            Path.GetFullPath(builder.Configuration["NodeGraph:PluginsPath"] ?? "plugins", root),
+            pluginsRoot,
             new FilePluginBuilder(new PluginBuilderOptions
             {
                 BuildDirectory = Path.Combine(dataRoot, "plugin-builds"),
@@ -147,9 +151,17 @@ public static class NodeGraphHost
             sp.GetRequiredService<WorkflowValidator>(), sp.GetRequiredService<EncryptedCredentialStore>(),
             sp.GetRequiredService<FileCredentialProvider>(), sp.GetRequiredService<PluginManager>(),
             sp.GetRequiredService<TimeProvider>(), StorageJson(sp)));
+        // The whole install as one file, and back from one.
+        builder.Services.AddSingleton(sp => new InstallBackup(
+            DataPath(sp, ""), sp.GetRequiredService<PluginManager>().PluginsDirectory, filesRoot, sp.GetRequiredService<TimeProvider>()));
 
         var app = builder.Build();
         app.MapWebhooks();
+
+        foreach (var (level, message) in restoreLog)
+        {
+            app.Logger.Log(level, "{Message}", message);
+        }
 
         foreach (var (level, message) in pluginManager.StartupLog)
         {

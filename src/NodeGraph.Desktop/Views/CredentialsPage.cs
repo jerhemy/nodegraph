@@ -11,8 +11,8 @@ using NodeGraph.Runtime.Storage;
 namespace NodeGraph.Desktop.Views;
 
 /// <summary>
-/// Logins and keys that nodes use: a list, and a form to create or edit one. Secrets are encrypted at rest and never
-/// shown again; you can only replace or clear them.
+/// Logins and keys that nodes use: a list, and a form to create or edit one. Secrets are encrypted at rest and stay
+/// hidden until Show is chosen on one; they can also be replaced or cleared.
 /// </summary>
 public sealed partial class CredentialsPage : Border
 {
@@ -43,7 +43,7 @@ public sealed partial class CredentialsPage : Border
                     Children =
                     {
                         Ui.Text("Credentials", "h1"),
-                        Ui.Text("Logins and keys that nodes use. Secrets are encrypted on this computer and never shown again; you can only replace or clear them.", "muted"),
+                        Ui.Text("Logins and keys that nodes use. Secrets are encrypted on this computer and stay hidden until you choose Show on one.", "muted"),
                     },
                 },
             },
@@ -296,7 +296,7 @@ public sealed partial class CredentialsPage : Border
                 {
                     var state = new SecretState();
                     secrets[field.Name] = state;
-                    editor = SecretEditor(field, existing?.SecretsSet.Contains(field.Name) == true, state);
+                    editor = SecretEditor(field, existing?.SecretsSet.Contains(field.Name) == true, state, existing?.Id);
                 }
                 else
                 {
@@ -427,12 +427,13 @@ public sealed partial class CredentialsPage : Border
     }
 
     /// <summary>
-    /// A secret field: "Saved and encrypted" with Replace and Clear when it has a saved value, otherwise a masked input
+    /// A secret field: "Saved and encrypted" with Show, Replace and Clear when it has a saved value, otherwise a masked input
     /// with a show/hide toggle (and, for keys, "Load from file…" and a check of what was pasted).
     /// </summary>
-    private Control SecretEditor(CredentialFieldDescriptor field, bool saved, SecretState state)
+    private Control SecretEditor(CredentialFieldDescriptor field, bool saved, SecretState state, string? credentialId)
     {
         var host = new ContentControl();
+        string? shown = null;
 
         void ShowSaved()
         {
@@ -470,7 +471,58 @@ public sealed partial class CredentialsPage : Border
                 }
             }
 
-            host.Content = new Border { Classes = { "connected" }, Child = line };
+            if (credentialId is not null)
+            {
+                var show = new Button { Classes = { "link" }, Content = shown is null ? "Show" : "Hide" };
+                show.Click += async (_, _) =>
+                {
+                    if (shown is not null)
+                    {
+                        shown = null;
+                        ShowSaved();
+                        return;
+                    }
+
+                    try
+                    {
+                        var values = await _service.RevealCredentialSecretsAsync(credentialId);
+                        if (values is null || !values.TryGetValue(field.Name, out shown))
+                        {
+                            ShowMessage("No value is saved for this field any more.", error: true);
+                        }
+                    }
+                    catch (Exception e) when (e is NodeExecutionException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+                    {
+                        ShowMessage(e.Message, error: true);
+                    }
+
+                    ShowSaved();
+                };
+                line.Children.Insert(1, show);
+            }
+
+            var savedLine = new Border { Classes = { "connected" }, Child = line };
+            if (shown is null)
+            {
+                host.Content = savedLine;
+                return;
+            }
+
+            // The saved value, to read or copy: changing it is what Replace is for.
+            var value = new TextBox
+            {
+                Text = shown,
+                IsReadOnly = true,
+                AcceptsReturn = field.Multiline,
+                MaxHeight = 260,
+                Margin = new Thickness(0, 6, 0, 0),
+            };
+            if (field.Multiline)
+            {
+                value.Classes.Add("mono");
+            }
+
+            host.Content = new StackPanel { Children = { savedLine, value } };
         }
 
         void ShowInput()

@@ -71,6 +71,37 @@ public sealed class CredentialApiTests(ApiTests.Factory factory) : IClassFixture
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/credentials/{id}")).StatusCode);
         Assert.Null(await provider.GetAsync<BasicLogin>(id, CancellationToken.None));
     }
+
+    [Fact]
+    public async Task Saved_secrets_are_shown_only_when_asked_for_by_credential()
+    {
+        var created = (await (await _client.PostAsJsonAsync("/api/credentials", new
+        {
+            name = "Shown",
+            type = "http.basic",
+            fields = new { username = "svc", password = "open-sesame" },
+        })).Content.ReadFromJsonAsync<JsonObject>())!;
+        var id = created["id"]!.GetValue<string>();
+
+        // Neither the list nor the credential itself carries the value.
+        Assert.DoesNotContain("open-sesame", await _client.GetStringAsync("/api/credentials"));
+        Assert.DoesNotContain("open-sesame", await _client.GetStringAsync($"/api/credentials/{id}"));
+
+        var response = await _client.GetAsync($"/api/credentials/{id}/secrets");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl!.NoStore);
+        var secrets = (await response.Content.ReadFromJsonAsync<JsonObject>())!;
+        Assert.Equal("open-sesame", secrets["password"]!.GetValue<string>());
+        Assert.Single(secrets); // secret fields only: the username is in the summary
+
+        // A cleared secret is gone from the answer too.
+        await _client.PutAsJsonAsync($"/api/credentials/{id}", new { name = "Shown", type = "http.basic", fields = new { username = "svc", password = "" } });
+        Assert.Empty((await _client.GetFromJsonAsync<JsonObject>($"/api/credentials/{id}/secrets"))!);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync("/api/credentials/cred_doesnotexist/secrets")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync("/api/credentials/..%2Fkeys/secrets")).StatusCode);
+    }
+
     [Theory]
     [InlineData("""{ "name": "x", "type": "http.basic", "fields": { "password": "p" } }""", "Fill in Username")]
     [InlineData("""{ "name": "", "type": "http.basic", "fields": { "username": "u" } }""", "Give the credential a name")]

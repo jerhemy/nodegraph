@@ -722,6 +722,7 @@ a.cred-name:hover { color: var(--accent); text-decoration: underline; }
 .secret-input textarea.masked { -webkit-text-security: disc; }
 .secret-actions { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .secret-input input { width: 100%; box-sizing: border-box; }
+.secret-shown { margin-top: 6px; }
 .field-warning { display: flex; align-items: flex-start; gap: 5px; margin: 6px 0 0; color: var(--warn); font-size: 12px; }
 .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .button.small { padding: 3px 8px; font-size: 12px; }

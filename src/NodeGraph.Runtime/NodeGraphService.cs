@@ -280,6 +280,14 @@ public sealed class NodeGraphService(
     public async Task<CredentialSummary?> UpdateCredentialAsync(string id, SaveCredentialRequest request, CancellationToken ct = default) =>
         await credentials.UpdateAsync(id, request, ct) is { } updated ? Summary(updated) : null;
 
+    /// <summary>
+    /// A saved credential's secret values, decrypted, by field name: what "Show" in the editor displays. Null when
+    /// there's no such credential (those from data/credentials.json aren't shown here).
+    /// </summary>
+    /// <exception cref="NodeExecutionException">The keys that encrypted them are missing or belong to another install.</exception>
+    public Task<IReadOnlyDictionary<string, string>?> RevealCredentialSecretsAsync(string id, CancellationToken ct = default) =>
+        credentials.RevealAsync(id, ct);
+
     public Task<bool> DeleteCredentialAsync(string id, CancellationToken ct = default) => credentials.DeleteAsync(id, ct);
 
     private static CredentialSummary Summary(StoredCredential c) =>

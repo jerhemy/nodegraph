@@ -23,6 +23,7 @@ public static class NodeGraphServer
         app.MapPluginApi();
         app.MapRunListenerApi();
         app.MapCredentialApi();
+        app.MapBackupApi();
 
         // Serve the built editor when present: wwwroot/ in a release, web/dist when running from source (appsettings.Development.json).
         // During development the Vite dev server can proxy /api here instead. An empty WebRoot serves no editor.

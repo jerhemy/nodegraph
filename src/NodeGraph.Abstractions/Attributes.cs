@@ -105,7 +105,7 @@ public sealed class CredentialTypeAttribute(string id, string displayName) : Att
     public string? Description { get; set; }
 }
 
-/// <summary>Describes a field of a credential class. Secret fields are encrypted at rest and never sent back to the editor.</summary>
+/// <summary>Describes a field of a credential class. Secret fields are encrypted at rest and masked in the editor until asked for.</summary>
 [AttributeUsage(AttributeTargets.Property, Inherited = false, AllowMultiple = false)]
 public sealed class CredentialFieldAttribute(string? displayName = null) : Attribute
 {

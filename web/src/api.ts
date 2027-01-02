@@ -1,5 +1,5 @@
 import type {
-  CodeCompletions, CodeDiagnostic, CodeHover, CredentialSummary, CredentialTypeDescriptor, DashboardResponse, ImportCheck, ImportRequest, NodeDescriptor, PluginCatalog, PluginSource, PluginStatus, SaveCredentialRequest, RunRecord, RunSummary, SaveWorkflowResponse, StartRunOptions, UnpackedWorkflowFile, ValidationIssue, WorkflowDefinition, WorkflowFile, WorkflowSummary,
+  CodeCompletions, CodeDiagnostic, CodeHover, CredentialSummary, CredentialTypeDescriptor, DashboardResponse, ImportCheck, ImportRequest, NodeDescriptor, PluginCatalog, PluginSource, PluginStatus, SaveCredentialRequest, RunRecord, RunSummary, SaveWorkflowResponse, StagedRestore, StartRunOptions, UnpackedWorkflowFile, ValidationIssue, WorkflowDefinition, WorkflowFile, WorkflowSummary,
 } from './types';
 
 export class ConflictError extends Error {
@@ -77,6 +77,23 @@ export const api = {
     return body as UnpackedWorkflowFile[];
   },
 
+  /** A link that downloads a backup of the whole install. It holds the credentials and the keys that decrypt them. */
+  backupUrl: (runs: boolean, files: boolean) => `/api/backup?runs=${runs}&files=${files}`,
+  /** Uploads a backup and unpacks it beside the live data; nothing is replaced yet. */
+  stageRestore: async (zip: Blob) => {
+    const response = await fetch('/api/backup/restore', { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: zip });
+    const body = await response.json().catch(() => undefined);
+    if (!response.ok) throw new Error(typeof body?.error === 'string' ? body.error : `The backup couldn't be read (${response.status}).`);
+    return body as StagedRestore;
+  },
+  /** The uploaded backup that is waiting, if there is one. */
+  stagedRestore: () => request<StagedRestore | undefined>('GET', '/api/backup/restore'),
+  cancelRestore: () => request<void>('DELETE', '/api/backup/restore'),
+  /** Confirms the uploaded backup and restarts NodeGraph, which replaces its data with it as it starts. */
+  applyRestore: (inactive: boolean) =>
+    request<{ restore: StagedRestore; restarting: boolean }>('POST', '/api/backup/restore/apply', { inactive, restart: true }),
+  health: () => request<{ status: string }>('GET', '/api/health'),
+
   /** Runs the workflow as given (the editor's current state, saved or not). */
   startRun: (workflow: WorkflowDefinition, options: StartRunOptions = {}) =>
     request<{ runId: string; issues: ValidationIssue[] }>('POST', '/api/runs', { workflow, ...options }),
@@ -117,6 +134,8 @@ export const api = {
   createCredential: (body: SaveCredentialRequest) => request<CredentialSummary>('POST', '/api/credentials', body),
   updateCredential: (id: string, body: SaveCredentialRequest) =>
     request<CredentialSummary>('PUT', `/api/credentials/${encodeURIComponent(id)}`, body),
+  /** The saved secret values of one credential, by field name. */
+  credentialSecrets: (id: string) => request<Record<string, string>>('GET', `/api/credentials/${encodeURIComponent(id)}/secrets`),
   deleteCredential: (id: string) => request<void>('DELETE', `/api/credentials/${encodeURIComponent(id)}`),
   setActive: (workflowId: string, active: boolean) =>
     request<SaveWorkflowResponse>('POST', `/api/workflows/${encodeURIComponent(workflowId)}/${active ? 'activate' : 'deactivate'}`),

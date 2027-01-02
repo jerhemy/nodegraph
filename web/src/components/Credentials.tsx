@@ -1,4 +1,4 @@
-import { Eye, EyeOff, FileUp, KeyRound, Lock, Plus, ShieldCheck, Ticket, Trash2, TriangleAlert } from 'lucide-react';
+import { Copy, Eye, EyeOff, FileUp, KeyRound, Lock, Plus, ShieldCheck, Ticket, Trash2, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import type { CredentialFieldDescriptor, CredentialSummary, CredentialTypeDescriptor } from '../types';
@@ -32,27 +32,70 @@ function keyProblem(field: CredentialFieldDescriptor, value: string): string | u
 
 type SecretState = { mode: 'keep' } | { mode: 'clear' } | { mode: 'set'; value: string };
 
-function SecretField({ field, saved, state, onChange }: {
+function SecretField({ field, saved, state, onChange, reveal }: {
   field: CredentialFieldDescriptor;
   saved: boolean;
   state: SecretState;
   onChange: (state: SecretState) => void;
+  /** Fetches the saved value from the server. */
+  reveal: () => Promise<string | undefined>;
 }) {
   const [visible, setVisible] = useState(false);
+  const [shown, setShown] = useState<string>();
+  const [revealError, setRevealError] = useState<string>();
+  const [copied, setCopied] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const id = `cred-${field.name}`;
 
+  const show = async () => {
+    setRevealError(undefined);
+    try {
+      const value = await reveal();
+      if (value === undefined) setRevealError('No value is saved for this field any more.');
+      else setShown(value);
+    } catch (e) {
+      setRevealError((e as Error).message);
+    }
+  };
+
+  const copy = async () => {
+    if (shown === undefined) return;
+    try {
+      await navigator.clipboard.writeText(shown);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setRevealError("Couldn't copy: select the text and copy it yourself.");
+    }
+  };
+
   if (saved && state.mode !== 'set') {
     return (
-      <div className="secret-saved">
-        {state.mode === 'clear'
-          ? <span className="muted">Will be cleared when you save.</span>
-          : <span><ShieldCheck size={14} /> Saved and encrypted</span>}
-        <button type="button" className="link-button" onClick={() => onChange({ mode: 'set', value: '' })}>Replace</button>
-        {!field.required && (state.mode === 'clear'
-          ? <button type="button" className="link-button" onClick={() => onChange({ mode: 'keep' })}>Keep</button>
-          : <button type="button" className="link-button danger" onClick={() => onChange({ mode: 'clear' })}>Clear</button>)}
-      </div>
+      <>
+        <div className="secret-saved">
+          {state.mode === 'clear'
+            ? <span className="muted">Will be cleared when you save.</span>
+            : <span><ShieldCheck size={14} /> Saved and encrypted</span>}
+          {shown === undefined
+            ? <button type="button" className="link-button" onClick={() => void show()}>Show</button>
+            : <button type="button" className="link-button" onClick={() => setShown(undefined)}>Hide</button>}
+          <button type="button" className="link-button" onClick={() => onChange({ mode: 'set', value: '' })}>Replace</button>
+          {!field.required && (state.mode === 'clear'
+            ? <button type="button" className="link-button" onClick={() => onChange({ mode: 'keep' })}>Keep</button>
+            : <button type="button" className="link-button danger" onClick={() => onChange({ mode: 'clear' })}>Clear</button>)}
+        </div>
+        {shown !== undefined && (
+          <div className="secret-input secret-shown">
+            {field.multiline
+              ? <textarea id={id} className="mono" rows={7} readOnly spellCheck={false} value={shown} aria-label={`Saved ${field.displayName}`} />
+              : <input id={id} className="mono" type="text" readOnly value={shown} aria-label={`Saved ${field.displayName}`} onFocus={(e) => e.target.select()} />}
+            <div className="secret-actions">
+              <button type="button" className="button small" onClick={() => void copy()}><Copy size={14} /> {copied ? 'Copied' : 'Copy'}</button>
+            </div>
+          </div>
+        )}
+        {revealError && <p className="field-warning" role="alert"><TriangleAlert size={13} /> {revealError}</p>}
+      </>
     );
   }
 
@@ -179,7 +222,7 @@ function CredentialForm({ types, existing, initialType, onSaved, onCancel, onDir
         <div className="field" key={field.name}>
           <label htmlFor={`cred-${field.name}`}>
             {field.displayName}{field.required && <span className="port-required">*</span>}
-            {field.secret && <span className="secret-chip" title="Encrypted on the server and never shown again"><Lock size={11} /> secret</span>}
+            {field.secret && <span className="secret-chip" title="Encrypted on the server and hidden until you choose Show"><Lock size={11} /> secret</span>}
           </label>
           {field.secret ? (
             <SecretField
@@ -187,6 +230,7 @@ function CredentialForm({ types, existing, initialType, onSaved, onCancel, onDir
               saved={!!existing?.secretsSet.includes(field.name)}
               state={secrets[field.name] ?? { mode: 'keep' }}
               onChange={(s) => { setSecrets((all) => ({ ...all, [field.name]: s })); touch(); }}
+              reveal={async () => (existing ? (await api.credentialSecrets(existing.id))[field.name] : undefined)}
             />
           ) : (
             <input id={`cred-${field.name}`} value={plain[field.name] ?? ''} autoComplete="off"
@@ -255,7 +299,7 @@ export function Credentials({ selected, newType, onDirtyChange }: CredentialsPro
         <div className="dash-head">
           <div>
             <h1>Credentials</h1>
-            <p className="muted small">Logins and keys that nodes use. Secrets are encrypted on the server and never shown again; you can only replace or clear them.</p>
+            <p className="muted small">Logins and keys that nodes use. Secrets are encrypted on the server and stay hidden until you choose Show on one.</p>
           </div>
           {notice && (
             <p className="notice notice-ok" role="status">
