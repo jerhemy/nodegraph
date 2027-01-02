@@ -1,4 +1,4 @@
-﻿import { Braces, Play, Trash2 } from 'lucide-react';
+﻿import { Braces, ChevronDown, Play, Trash2 } from 'lucide-react';
 import { NodeIcon } from '../icons';
 import { describeType } from '../portTypes';
 import type {
@@ -10,9 +10,14 @@ import { originLabel } from './ImportDialog';
 import { NodeRunSection, RunHistory } from './RunPanel';
 
 export interface IncomingConnection {
+  id: string;
   port: string;
   fromNode: string;
   fromPort: string;
+  /** The field it passes on; undefined for the whole item. */
+  field?: string;
+  /** Whether its items can have fields to choose from. */
+  canPickField: boolean;
 }
 
 interface NodeInspectorProps {
@@ -22,6 +27,8 @@ interface NodeInspectorProps {
   issues: ValidationIssue[];
   onChange: (update: (config: WorkflowNode) => WorkflowNode) => void;
   onDelete: () => void;
+  /** Asks which field a connection passes on, opening at the given element. */
+  onPickField: (connectionId: string, anchor: Element) => void;
   runRecord?: NodeRunRecord;
   runId?: string;
   running: boolean;
@@ -31,7 +38,7 @@ interface NodeInspectorProps {
 }
 
 export function NodeInspector({
-  config, descriptor, incoming, issues, onChange, onDelete, runRecord, runId, running, onRunToHere, credentials, credentialTypes,
+  config, descriptor, incoming, issues, onChange, onDelete, onPickField, runRecord, runId, running, onRunToHere, credentials, credentialTypes,
 }: NodeInspectorProps) {
   const setParameter = (name: string, value: unknown) =>
     onChange((c) => {
@@ -120,9 +127,18 @@ export function NodeInspector({
                     </span>
                   </div>
                   {sources.length > 0 ? (
-                    <p className="connected">
-                      Connected from {sources.map((s) => `${s.fromNode} › ${s.fromPort}`).join(', ')}
-                    </p>
+                    sources.map((s) => (
+                      <p className="connected" key={s.id}>
+                        Connected from {s.fromNode} › {s.fromPort}
+                        {s.canPickField && (
+                          <button className="field-choice" title="Choose what this connection passes on"
+                            aria-label={`${p.displayName} gets ${s.field ?? 'the whole item'} from ${s.fromNode}. Change`}
+                            onClick={(e) => onPickField(s.id, e.currentTarget)}>
+                            {s.field ? <span className="mono">{s.field}</span> : 'Whole item'} <ChevronDown size={12} />
+                          </button>
+                        )}
+                      </p>
+                    ))
                   ) : p.cardinality === 'many' ? (
                     <p className="hint">Connect a node to supply items.</p>
                   ) : (

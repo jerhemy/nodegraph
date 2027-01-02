@@ -373,7 +373,7 @@ public sealed class Inspector : Border
             {
                 var source = graph.Find(c.FromNode);
                 var port = source?.Descriptor?.Outputs.FirstOrDefault(p => p.Name == c.FromPort)?.DisplayName ?? c.FromPort;
-                return $"{source?.Config.Name ?? c.FromNode} › {port}";
+                return $"{source?.Config.Name ?? c.FromNode} › {port}{(c.Field is null ? "" : $" › {c.Field}")}";
             });
             return new Border
             {

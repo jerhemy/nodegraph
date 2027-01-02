@@ -4,6 +4,7 @@ import {
 } from '@xyflow/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { api, ConflictError, RunRefusedError } from './api';
+import { FieldPicker } from './components/FieldPicker';
 import { NodeCard } from './components/NodeCard';
 import { NodeInspector, WorkflowInspector, type IncomingConnection } from './components/Inspector';
 import { INSPECTOR, PALETTE, PaneSplitter, usePaneWidth } from './components/PaneSplitter';
@@ -12,6 +13,7 @@ import { formatDuration } from './components/RunPanel';
 import { useRunInputs, workflowInputs } from './components/RunInputs';
 import { Toolbar } from './components/Toolbar';
 import { EditorContext } from './context';
+import { canHaveFields, fieldOptions } from './fields';
 import {
   descriptorKey, type CredentialSummary, type CredentialTypeDescriptor, type NodeDescriptor, type RunRecord, type RunSummary, type ValidationIssue, type WorkflowDefinition, type WorkflowNode,
 } from './types';
@@ -23,6 +25,13 @@ import {
 const nodeTypes = { nodegraph: NodeCard };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The field picker while it's open: for a connection on the canvas, or one that needs a field before it can be made. */
+interface FieldChoice {
+  edge: FlowEdge;
+  isNew: boolean;
+  at: { x: number; y: number };
+}
 
 interface AppProps {
   /** The workflow to open; undefined starts a new one. */
@@ -257,7 +266,7 @@ export function App({ workflowId, onDirtyChange }: AppProps) {
       return {
         ...e,
         className: `${e.className ?? ''} ${count > 0 ? 'edge-ran' : 'edge-empty'}`,
-        label: count > 0 ? `${count} item${count === 1 ? '' : 's'}` : e.label,
+        label: count > 0 ? [e.data?.field, `${count} item${count === 1 ? '' : 's'}`].filter(Boolean).join(' · ') : e.label,
       };
     });
   }, [edges, run]);
@@ -309,27 +318,99 @@ export function App({ workflowId, onDirtyChange }: AppProps) {
     if (descriptor) addNode(descriptor, flow.screenToFlowPosition({ x: e.clientX - 90, y: e.clientY - 20 }));
   };
 
+  const [choice, setChoice] = useState<FieldChoice>();
+  const [lastRun, setLastRun] = useState<RunRecord>();
+  const [readingRun, setReadingRun] = useState(false);
+
+  const portsOf = useCallback((c: { source: string; sourceHandle?: string | null; target: string; targetHandle?: string | null }) => {
+    const source = nodes.find((n) => n.id === c.source)?.data.config;
+    const target = nodes.find((n) => n.id === c.target)?.data.config;
+    return {
+      source,
+      output: source && findDescriptor(registry, source)?.outputs.find((o) => o.name === c.sourceHandle),
+      input: target && findDescriptor(registry, target)?.inputs.find((i) => i.name === c.targetHandle),
+    };
+  }, [nodes, registry]);
+
+  // Trigger only sets the order, and text or numbers have no fields: there's nothing to choose then.
+  const canPickField = useCallback((c: Parameters<typeof portsOf>[0]) => {
+    const { output, input } = portsOf(c);
+    return !!output && !!input && !input.implicit && canHaveFields(output.type);
+  }, [portsOf]);
+
+  // The picker shows real values: from the run on the canvas, else from the newest saved run that reached the node.
+  const pickField = useCallback((edge: FlowEdge, at: { x: number; y: number }, isNew = false) => {
+    setChoice({ edge, at, isNew });
+    setLastRun(undefined);
+    if (run?.nodes[edge.source]?.outputs || runs.length === 0) return;
+    setReadingRun(true);
+    void (async () => {
+      try {
+        for (const summary of runs.slice(0, 5)) {
+          const record = await api.getRun(summary.id);
+          if (record.nodes[edge.source]?.outputs?.[edge.sourceHandle ?? '']?.length) {
+            setLastRun(record);
+            return;
+          }
+        }
+      } catch { /* the known fields are still listed */ } finally {
+        setReadingRun(false);
+      }
+    })();
+  }, [run, runs]);
+
+  // A connected input no longer uses its inline value.
+  const clearInlineValue = useCallback((nodeId: string, port: string) => {
+    setNodes((ns) => ns.map((n) => {
+      if (n.id !== nodeId || !(port in n.data.config.inputs)) return n;
+      const inputs = { ...n.data.config.inputs };
+      delete inputs[port];
+      return { ...n, data: { config: { ...n.data.config, inputs } } };
+    }));
+  }, [setNodes]);
+
+  const chooseField = (field: string | undefined) => {
+    if (!choice) return;
+    const { edge, isNew } = choice;
+    const next = makeEdge(edge.id, {
+      id: edge.id, from: { node: edge.source, port: edge.sourceHandle ?? '' }, to: { node: edge.target, port: edge.targetHandle ?? '' }, field,
+    }, edgeCompatibility(registry, nodes, edge, field));
+    if (isNew) {
+      setEdges((es) => addEdge(next, es));
+      clearInlineValue(edge.target, edge.targetHandle ?? '');
+    } else {
+      setEdges((es) => es.map((e) => (e.id === edge.id ? { ...next, selected: e.selected } : e)));
+    }
+    setChoice(undefined);
+    if (isNew || field !== edge.data?.field) changed();
+  };
+  const closePicker = useCallback(() => setChoice(undefined), []);
+
   const isValidConnection: IsValidConnection<FlowEdge> = useCallback((c) => {
     if (c.source === c.target) return false;
     if (edges.some((e) => e.source === c.source && e.sourceHandle === c.sourceHandle && e.target === c.target && e.targetHandle === c.targetHandle)) return false;
-    return edgeCompatibility(registry, nodes, c) !== 'incompatible';
-  }, [edges, nodes, registry]);
+    // An item that doesn't fit as a whole can still have a field that does.
+    return edgeCompatibility(registry, nodes, c) !== 'incompatible' || canPickField(c);
+  }, [edges, nodes, registry, canPickField]);
 
   const onConnect = useCallback((c: Connection) => {
     const compatibility = edgeCompatibility(registry, nodes, c);
     const edge = makeEdge(newConnectionId(), {
       id: '', from: { node: c.source, port: c.sourceHandle ?? '' }, to: { node: c.target, port: c.targetHandle ?? '' },
     }, compatibility);
-    setEdges((es) => addEdge(edge, es));
-    // A connected input no longer uses its inline value.
-    setNodes((ns) => ns.map((n) => {
-      if (n.id !== c.target || !c.targetHandle || !(c.targetHandle in n.data.config.inputs)) return n;
-      const inputs = { ...n.data.config.inputs };
-      delete inputs[c.targetHandle];
-      return { ...n, data: { config: { ...n.data.config, inputs } } };
-    }));
-    changed();
-  }, [nodes, registry, setEdges, setNodes]);
+    // When the whole item fits, the connection is made at once and closing the picker keeps it that way.
+    const wholeItemFits = compatibility !== 'incompatible';
+    if (wholeItemFits) {
+      setEdges((es) => addEdge(edge, es));
+      clearInlineValue(c.target, c.targetHandle ?? '');
+      changed();
+    }
+    if (canPickField(c)) {
+      const handle = wrapper.current?.querySelector(`.react-flow__handle.target[data-nodeid="${CSS.escape(c.target)}"][data-handleid="${CSS.escape(c.targetHandle ?? '')}"]`);
+      const rect = handle?.getBoundingClientRect();
+      pickField(edge, { x: (rect?.right ?? 0) + 8, y: (rect?.top ?? 0) - 8 }, !wholeItemFits);
+    }
+  }, [nodes, registry, setEdges, clearInlineValue, canPickField, pickField]);
 
   const handleNodesChange = useCallback((changes: NodeChange<FlowNode>[]) => {
     onNodesChange(changes);
@@ -357,12 +438,37 @@ export function App({ workflowId, onDirtyChange }: AppProps) {
 
   const incoming: IncomingConnection[] = selected
     ? edges.filter((e) => e.target === selected.id).map((e) => ({
+      id: e.id,
+      field: e.data?.field,
+      canPickField: canPickField(e),
       port: e.targetHandle ?? '',
       fromNode: nodes.find((n) => n.id === e.source)?.data.config.name ?? e.source,
       fromPort: findDescriptor(registry, nodes.find((n) => n.id === e.source)?.data.config ?? { type: '', typeVersion: 0 })
         ?.outputs.find((o) => o.name === e.sourceHandle)?.displayName ?? e.sourceHandle ?? '',
     }))
     : [];
+
+  const fieldPicker = () => {
+    if (!choice) return null;
+    const { edge, at } = choice;
+    const { source, output, input } = portsOf(edge);
+    if (!source || !output || !input) return null;
+    const item = [run, lastRun].map((r) => r?.nodes[edge.source]?.outputs?.[edge.sourceHandle ?? '']?.[0]?.json).find((v) => v !== undefined);
+    return (
+      <FieldPicker
+        key={edge.id}
+        from={`${source.name} › ${output.displayName}`}
+        input={input}
+        options={fieldOptions(source, findDescriptor(registry, source), output.name, item)}
+        loading={readingRun}
+        wholeItemFits={edgeCompatibility(registry, nodes, edge) !== 'incompatible'}
+        current={edge.data?.field}
+        at={at}
+        onPick={chooseField}
+        onClose={closePicker}
+      />
+    );
+  };
 
   if (loadError) {
     return (
@@ -376,6 +482,7 @@ export function App({ workflowId, onDirtyChange }: AppProps) {
   return (
     <EditorContext.Provider value={{ registry, issuesByNode, runNodes: run?.nodes }}>
       {inputsDialog}
+      {fieldPicker()}
       <div className="app">
         <Toolbar
           name={meta.name}
@@ -407,6 +514,7 @@ export function App({ workflowId, onDirtyChange }: AppProps) {
               onEdgesChange={(changes) => { onEdgesChange(changes); if (changes.some((c) => c.type === 'remove')) changed(); }}
               onConnect={onConnect}
               isValidConnection={isValidConnection}
+              onEdgeDoubleClick={(e, edge) => { if (canPickField(edge)) pickField(edge, { x: e.clientX, y: e.clientY }); }}
               deleteKeyCode={['Backspace', 'Delete']}
               defaultEdgeOptions={{ type: 'smoothstep' }}
               connectionLineType={ConnectionLineType.SmoothStep}
@@ -436,6 +544,11 @@ export function App({ workflowId, onDirtyChange }: AppProps) {
               issues={issuesByNode.get(selected.id) ?? []}
               onChange={updateSelected}
               onDelete={deleteSelected}
+              onPickField={(id, anchor) => {
+                const edge = edges.find((e) => e.id === id);
+                const rect = anchor.getBoundingClientRect();
+                if (edge) pickField(edge, { x: rect.left, y: rect.bottom + 4 });
+              }}
               runRecord={run?.nodes[selected.id]}
               runId={run?.id}
               running={running}

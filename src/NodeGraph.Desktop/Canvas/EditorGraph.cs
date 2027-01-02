@@ -45,6 +45,10 @@ public sealed class EditorConnection(string id, string fromNode, string fromPort
     public string FromPort { get; } = fromPort;
     public string ToNode { get; } = toNode;
     public string ToPort { get; } = toPort;
+
+    /// <summary>The one field the connection passes on, or null for the whole item. Chosen in the web editor; kept here.</summary>
+    public string? Field { get; init; }
+
     public ConnectionCompatibility Compatibility { get; set; } = ConnectionCompatibility.Compatible;
 }
 
@@ -79,8 +83,10 @@ public sealed class EditorGraph
 
         foreach (var c in workflow.Connections)
         {
-            var connection = new EditorConnection(c.Id, c.From.Node, c.From.Port, c.To.Node, c.To.Port);
-            connection.Compatibility = graph.Compatibility(c.From.Node, c.From.Port, c.To.Node, c.To.Port);
+            var connection = new EditorConnection(c.Id, c.From.Node, c.From.Port, c.To.Node, c.To.Port) { Field = c.Field };
+            connection.Compatibility = c.Field is null
+                ? graph.Compatibility(c.From.Node, c.From.Port, c.To.Node, c.To.Port)
+                : ConnectionCompatibility.RuntimeChecked;
             graph.Connections.Add(connection);
         }
 
@@ -93,7 +99,7 @@ public sealed class EditorGraph
     {
         Nodes = Nodes.Select(n => n.Config with { Position = [Math.Round(n.Position.X), Math.Round(n.Position.Y)] }).ToList(),
         Connections = Connections
-            .Select(c => new WorkflowConnection(c.Id, new PortRef(c.FromNode, c.FromPort), new PortRef(c.ToNode, c.ToPort)))
+            .Select(c => new WorkflowConnection(c.Id, new PortRef(c.FromNode, c.FromPort), new PortRef(c.ToNode, c.ToPort)) { Field = c.Field })
             .ToList(),
     };
 

@@ -1,11 +1,10 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using NodeGraph.Abstractions;
 
-namespace NodeGraph.Nodes.Core;
+namespace NodeGraph.Abstractions;
 
 /// <summary>
-/// Small path language used by the JSON nodes: <c>customer.name</c>, <c>items[0].id</c>, <c>items[*].name</c>,
+/// Small path language used by the JSON nodes and by the field a connection carries: <c>customer.name</c>, <c>items[0].id</c>, <c>items[*].name</c>,
 /// <c>tags.*</c>, <c>["key.with.dots"]</c>. A leading <c>$</c> or <c>$.</c> is allowed and ignored.
 /// <c>*</c> matches every property of an object or every element of an array.
 /// </summary>
@@ -28,6 +27,22 @@ internal static class JsonPaths
     /// <summary>Splits a field list on new lines and commas; blank entries are dropped.</summary>
     public static IReadOnlyList<string> SplitList(string? fields) =>
         (fields ?? "").Split(['\n', '\r', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    /// <summary>Why <paramref name="path"/> can't name one field (empty, unreadable, or a wildcard), or null when it can.</summary>
+    public static string? FieldProblem(string path)
+    {
+        try
+        {
+            var segments = Parse(path);
+            return segments.Count == 0 ? "The field is empty."
+                : segments.Any(s => s is Wildcard) ? $"'{path}' can match several values. Name one field, without *."
+                : null;
+        }
+        catch (NodeExecutionException e)
+        {
+            return e.Message;
+        }
+    }
 
     /// <summary>All values the path matches, in document order. Missing paths match nothing.</summary>
     public static IEnumerable<JsonNode?> Select(JsonNode? root, string path) =>

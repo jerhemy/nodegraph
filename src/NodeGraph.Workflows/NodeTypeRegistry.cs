@@ -94,6 +94,7 @@ public sealed class NodeTypeRegistry
 
     private static NodeRegistration Prepare(NodeRegistration registration)
     {
+        registration = registration with { Descriptor = OutputFields.Describe(registration.Descriptor, registration.NodeType) };
         var descriptor = registration.Descriptor;
         return descriptor.Kind == NodeKind.Action && descriptor.Inputs.All(i => i.Name != PortDescriptor.TriggerInput.Name)
             ? registration with { Descriptor = descriptor with { Inputs = [PortDescriptor.TriggerInput, .. descriptor.Inputs] } }

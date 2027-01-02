@@ -6,7 +6,7 @@ import {
 
 export type NodeData = { config: WorkflowNode };
 export type FlowNode = Node<NodeData, 'nodegraph'>;
-export type EdgeData = { compatibility: Compatibility };
+export type EdgeData = { compatibility: Compatibility; field?: string };
 export type FlowEdge = Edge<EdgeData>;
 
 export type Registry = Map<string, NodeDescriptor>;
@@ -37,14 +37,16 @@ export function createNodeConfig(descriptor: NodeDescriptor, position: { x: numb
   };
 }
 
-export function edgeCompatibility(registry: Registry, nodes: FlowNode[], c: { source: string; sourceHandle?: string | null; target: string; targetHandle?: string | null }): Compatibility {
+export function edgeCompatibility(registry: Registry, nodes: FlowNode[], c: { source: string; sourceHandle?: string | null; target: string; targetHandle?: string | null }, field?: string): Compatibility {
   const source = nodes.find((n) => n.id === c.source);
   const target = nodes.find((n) => n.id === c.target);
   if (!source || !target || source.id === target.id) return 'incompatible';
   const output = findDescriptor(registry, source.data.config)?.outputs.find((o) => o.name === c.sourceHandle);
   const input = findDescriptor(registry, target.data.config)?.inputs.find((i) => i.name === c.targetHandle);
   if (!output || !input) return 'incompatible';
-  return checkConnection(output.type, input.type);
+  // A field nobody described is only checked when the workflow runs.
+  const type = field === undefined ? output.type : output.fields?.find((f) => f.path === field)?.type ?? { kind: 'any' as const };
+  return checkConnection(type, input.type);
 }
 
 export function makeEdge(id: string, c: WorkflowConnection, compatibility: Compatibility): FlowEdge {
@@ -54,9 +56,9 @@ export function makeEdge(id: string, c: WorkflowConnection, compatibility: Compa
     sourceHandle: c.from.port,
     target: c.to.node,
     targetHandle: c.to.port,
-    data: { compatibility },
+    data: { compatibility, field: c.field },
     className: `edge-${compatibility}`,
-    label: compatibilityLabel[compatibility],
+    label: c.field ?? compatibilityLabel[compatibility],
   };
 }
 
@@ -71,7 +73,7 @@ export function toFlow(workflow: WorkflowDefinition, registry: Registry): { node
   const edges = workflow.connections.map((c) =>
     makeEdge(c.id, c, edgeCompatibility(registry, nodes, {
       source: c.from.node, sourceHandle: c.from.port, target: c.to.node, targetHandle: c.to.port,
-    })));
+    }, c.field)));
 
   return { nodes, edges };
 }
@@ -84,6 +86,7 @@ export function toWorkflow(meta: WorkflowDefinition, nodes: FlowNode[], edges: F
       id: e.id,
       from: { node: e.source, port: e.sourceHandle ?? '' },
       to: { node: e.target, port: e.targetHandle ?? '' },
+      ...(e.data?.field === undefined ? {} : { field: e.data.field }),
     })),
   };
 }

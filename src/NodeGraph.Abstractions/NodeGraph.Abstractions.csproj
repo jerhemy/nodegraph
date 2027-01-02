@@ -26,6 +26,10 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="NodeGraph.Abstractions.Tests" />
+    <!-- For JsonPaths, which the JSON nodes, the validator and the engine share. -->
+    <InternalsVisibleTo Include="NodeGraph.Nodes.Core" />
+    <InternalsVisibleTo Include="NodeGraph.Workflows" />
+    <InternalsVisibleTo Include="NodeGraph.Engine" />
   </ItemGroup>
 
 </Project>

@@ -55,6 +55,20 @@ public sealed class WorkflowTransferTests(NodeGraphFixture nodegraph) : IClassFi
     }
 
     [Fact]
+    public async Task The_field_a_connection_carries_is_saved_exported_and_imported()
+    {
+        var sample = Sample("With a field");
+        var saved = (await Service.SaveWorkflowAsync(sample with { Connections = [.. sample.Connections.Select(c => c with { Field = "body.host" })] })).Workflow;
+
+        var file = (await Transfer.ExportAsync(saved.Id))!;
+        var imported = (await Transfer.ImportAsync(new ImportRequest { File = file })).Workflow;
+
+        Assert.NotEmpty(saved.Connections);
+        Assert.All((await Service.GetWorkflowAsync(saved.Id))!.Connections, c => Assert.Equal("body.host", c.Field));
+        Assert.All(imported.Connections, c => Assert.Equal("body.host", c.Field));
+    }
+
+    [Fact]
     public async Task An_import_is_a_new_inactive_workflow_marked_as_imported_and_the_original_stays()
     {
         var original = (await Service.SaveWorkflowAsync(Sample("Round trip") with { Active = true })).Workflow;

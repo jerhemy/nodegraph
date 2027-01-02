@@ -50,6 +50,8 @@ export interface PortDescriptor {
   implicit: boolean;
   editor?: EditorHint;
   showWhen?: ShowWhen;
+  /** On an output: the fields its items are known to have; absent when nothing is known. */
+  fields?: { path: string; type: PortType }[];
 }
 
 export interface ParameterDescriptor {
@@ -121,6 +123,8 @@ export interface WorkflowConnection {
   id: string;
   from: PortRef;
   to: PortRef;
+  /** The one field of each item to pass on, e.g. `body.host`; absent passes the whole item. */
+  field?: string;
 }
 
 export interface WorkflowSettings {

@@ -308,6 +308,26 @@ input[type="checkbox"] { width: auto; accent-color: var(--accent); }
 .hint { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; }
 .field-error { margin: 4px 0 0; color: var(--danger); font-size: 11.5px; }
 .connected { margin: 0; padding: 6px 8px; border-radius: 6px; background: var(--panel-2); color: var(--muted); font-size: 12px; }
+.connected + .connected { margin-top: 4px; }
+.field-choice {
+  display: inline-flex; align-items: center; gap: 3px; max-width: 100%; margin-left: 6px; padding: 1px 6px; font-size: 11.5px;
+  color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 5px; cursor: pointer; overflow-wrap: anywhere; text-align: left;
+}
+
+/* Which field of each item a connection passes on. */
+.field-picker {
+  position: fixed; z-index: 50; display: flex; flex-direction: column; gap: 8px; padding: 12px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow);
+}
+.field-picker-head { display: flex; flex-direction: column; }
+.field-picker ul { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.field-picker li { padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+.field-picker li[aria-selected="true"] { background: var(--accent-soft); }
+.field-picker li.dim .field-picker-name { color: var(--muted); }
+.field-picker-name { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
+.field-picker-sample { display: block; overflow: hidden; color: var(--muted); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+.field-picker .hint { margin: 0; }
+
 .inline-input { display: flex; gap: 6px; align-items: flex-start; }
 .inline-input > :first-child { flex: 1; min-width: 0; }
 .expression { color: var(--accent); }

@@ -151,6 +151,13 @@ public enum PlacementStrategy
     Spread,
 }
 
-public sealed record WorkflowConnection(string Id, PortRef From, PortRef To);
+public sealed record WorkflowConnection(string Id, PortRef From, PortRef To)
+{
+    /// <summary>
+    /// The one field of each item to pass on, e.g. <c>body.host</c> or <c>items[0].id</c>; null passes the whole item.
+    /// Expressions on the receiving node still see the whole item as <c>$json</c>.
+    /// </summary>
+    public string? Field { get; init; }
+}
 
 public sealed record PortRef(string Node, string Port);

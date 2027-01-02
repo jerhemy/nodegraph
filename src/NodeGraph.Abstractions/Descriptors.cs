@@ -86,6 +86,12 @@ public sealed record PortDescriptor(string Name, string DisplayName, PortType Ty
     public ShowWhenCondition? ShowWhen { get; init; }
 
     /// <summary>
+    /// On an output: the fields its items are known to have, filled in by the host, so the editor can offer them
+    /// before the node has run. Null when nothing is known (the output is plain JSON).
+    /// </summary>
+    public IReadOnlyList<PortField>? Fields { get; init; }
+
+    /// <summary>
     /// The ordering input every action node has. Connect any output to it to run this node after that one.
     /// When no data input is connected, its items drive per-item execution (with <c>$json</c> = each item).
     /// </summary>
@@ -95,6 +101,9 @@ public sealed record PortDescriptor(string Name, string DisplayName, PortType Ty
         Description = "Run after the connected node. Its items drive iteration when no data input is connected.",
     };
 }
+
+/// <summary>A field of an output's items: its path (<c>body.host</c>) and type.</summary>
+public sealed record PortField(string Path, PortType Type);
 
 public sealed record ParameterDescriptor(string Name, string DisplayName, PortType Type)
 {

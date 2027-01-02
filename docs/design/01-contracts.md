@@ -312,6 +312,7 @@ CLR mapping, done by the generator:
 
 - One output can feed many inputs (fan-out).
 - An input can take **several connections**. Their items are concatenated in connection order, as n8n does with its main input.
+- A connection can carry **one field** of each item (`"field": "body.host"` beside `from` and `to`; the JSON nodes' path language without `*`). The input gets that field's value; expressions on the receiving node still see the whole item as `$json`, and lineage is unchanged. Compatibility is checked against the field's type when the host knows it (`fields` on the output port), otherwise at run time. On `trigger` a field has no effect.
 - No cycles in the graph, except the explicit feedback edge of `flow.loop-batches` (section 5.4). Plain per-item iteration needs no loop at all, because nodes already run per item.
 
 ---

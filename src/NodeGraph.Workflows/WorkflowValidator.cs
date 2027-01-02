@@ -167,11 +167,42 @@ public sealed class WorkflowValidator(NodeTypeRegistry registry)
             return;
         }
 
-        switch (PortType.Check(output.Type, input.Type))
+        var type = output.Type;
+        if (connection.Field is { } field)
+        {
+            if (input.Implicit)
+            {
+                issues.Add(new(IssueSeverity.Warning, "unused-field",
+                    $"'{to.Node.Name}': {input.DisplayName} only sets the order, so the field '{field}' isn't used. Connect it to another input.")
+                {
+                    ConnectionId = connection.Id,
+                    NodeId = to.Node.Id,
+                });
+                return;
+            }
+
+            var problem = JsonPaths.FieldProblem(field)
+                ?? (OutputFields.CanHaveFields(output.Type) ? null : $"{from.Node.Name}.{output.DisplayName} is {Describe(output.Type)}, which has no fields.");
+            if (problem is not null)
+            {
+                issues.Add(new(IssueSeverity.Error, "invalid-field", $"'{to.Node.Name}': input '{input.DisplayName}': {problem}")
+                {
+                    ConnectionId = connection.Id,
+                    NodeId = to.Node.Id,
+                    Port = input.Name,
+                });
+                return;
+            }
+
+            // A field nobody described is only checked when the workflow runs.
+            type = output.Fields?.FirstOrDefault(f => f.Path == field)?.Type ?? PortType.Any;
+        }
+
+        switch (PortType.Check(type, input.Type))
         {
             case ConnectionCompatibility.Incompatible:
                 issues.Add(new(IssueSeverity.Error, "incompatible-types",
-                    $"{from.Node.Name}.{output.DisplayName} ({Describe(output.Type)}) can't connect to {to.Node.Name}.{input.DisplayName} ({Describe(input.Type)}).")
+                    $"{from.Node.Name}.{output.DisplayName}{(connection.Field is null ? "" : $".{connection.Field}")} ({Describe(type)}) can't connect to {to.Node.Name}.{input.DisplayName} ({Describe(input.Type)}).")
                 {
                     ConnectionId = connection.Id,
                 });

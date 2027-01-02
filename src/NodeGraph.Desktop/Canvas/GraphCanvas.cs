@@ -658,7 +658,7 @@ public sealed class GraphCanvas : Control
 
         var label = count > 0
             ? $"{count} item{(count == 1 ? "" : "s")}"
-            : c.Compatibility switch
+            : c.Field ?? c.Compatibility switch
             {
                 ConnectionCompatibility.Converted => "converts",
                 ConnectionCompatibility.RuntimeChecked => "checked at run time",

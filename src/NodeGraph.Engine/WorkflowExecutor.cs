@@ -198,6 +198,9 @@ public sealed class WorkflowExecutor(
         // ---- gather inputs from finished upstream nodes, in connection order
         var inputs = new Dictionary<string, List<Item>>(StringComparer.Ordinal);
         var origins = new Dictionary<string, List<ItemRef>>(StringComparer.Ordinal);
+
+        // The items as the source node emitted them, whatever field the connection passes on: $json is always the whole item.
+        var sources = new Dictionary<string, List<Item>>(StringComparer.Ordinal);
         foreach (var connection in node.Incoming)
         {
             var source = state.Nodes[connection.From.Node];
@@ -206,11 +209,16 @@ public sealed class WorkflowExecutor(
             {
                 inputs[connection.To.Port] = list = [];
                 origins[connection.To.Port] = [];
+                sources[connection.To.Port] = [];
             }
+
+            // Trigger only sets the order: it takes whole items.
+            var field = connection.To.Port == PortDescriptor.TriggerInput.Name ? null : connection.Field;
 
             for (var k = 0; k < items.Count; k++)
             {
-                list.Add(items[k]);
+                list.Add(field is null ? items[k] : items[k] with { Json = JsonPaths.First(items[k].Json, field, out _)?.DeepClone() });
+                sources[connection.To.Port].Add(items[k]);
                 origins[connection.To.Port].Add(new ItemRef(source.Id, connection.From.Port, k));
             }
         }
@@ -250,9 +258,11 @@ public sealed class WorkflowExecutor(
             Log("information", $"Execute once is on: using the first of {inputs[driver].Count} items.");
             inputs[driver] = inputs[driver].Take(1).ToList();
             origins[driver] = origins[driver].Take(1).ToList();
+            sources[driver] = sources[driver].Take(1).ToList();
         }
 
         var driverItems = inputs[driver];
+        var driverSources = sources[driver];
         var driverOrigins = origins[driver];
         var perItem = descriptor.RunsPer == RunsPer.Item;
         var count = perItem ? driverItems.Count : 1;
@@ -280,7 +290,20 @@ public sealed class WorkflowExecutor(
                 {
                     if (port.Cardinality == PortCardinality.Single && connected.Count > 0)
                     {
-                        values[port.Name] = Pair(port, connected, driver, count, perItem);
+                        var paired = Pair(port, connected, driver, count, perItem);
+                        if (port.Required && Array.FindIndex(paired, v => v is null) is var missing and >= 0
+                            && node.Incoming.FirstOrDefault(c => c.To.Port == port.Name && c.Field is not null) is { } wired)
+                        {
+                            throw new InputException(new RunError(
+                                $"Input '{port.DisplayName}' is required, but '{wired.Field}' from '{state.Nodes[wired.From.Node].Node.Name}' is missing or empty.")
+                            {
+                                Port = port.Name,
+                                ItemIndex = missing,
+                                Type = "required-input",
+                            });
+                        }
+
+                        values[port.Name] = paired;
                     }
 
                     continue;
@@ -293,7 +316,7 @@ public sealed class WorkflowExecutor(
 
                 if (port.Cardinality == PortCardinality.Many)
                 {
-                    var value = Resolve(state, node, inline, port, driverItems, driverOrigins, 0);
+                    var value = Resolve(state, node, inline, port, driverSources, driverOrigins, 0);
                     jobInputs[port.Name] = value is JsonArray array
                         ? array.Select(e => new Item(e?.DeepClone())).ToArray()
                         : [new Item(value)];
@@ -307,7 +330,7 @@ public sealed class WorkflowExecutor(
                     var resolved = new JsonNode?[Math.Max(count, 1)];
                     for (var i = 0; i < resolved.Length; i++)
                     {
-                        resolved[i] = Resolve(state, node, inline, port, driverItems, driverOrigins, i);
+                        resolved[i] = Resolve(state, node, inline, port, driverSources, driverOrigins, i);
                         if (i < MaxLoggedValues)
                         {
                             Log("debug", $"{port.DisplayName} = {Preview(resolved[i])}" + (resolved.Length > 1 ? $" (item {i})" : ""));
