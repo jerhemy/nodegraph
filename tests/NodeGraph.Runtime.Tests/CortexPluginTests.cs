@@ -74,6 +74,37 @@ public sealed class CortexPluginTests(RepositoryPluginsFixture nodegraph) : ICla
     }
 
     [PluginsRepositoryFact]
+    public async Task Classify_passes_over_an_item_that_is_no_mail_and_skips_what_follows()
+    {
+        await PluginWait.LoadedAsync(nodegraph.Service, "cortex");
+        await using var cortex = await StandInCortex.StartAsync();
+        var credential = await CredentialAsync(cortex.Address, Token);
+
+        var run = await nodegraph.RunAsync(NodeGraphFixture.Workflow($$$"""
+            {
+              "name": "Triage",
+              "nodes": [
+                { "id": "t", "type": "core.manual-trigger", "name": "Start" },
+                { "id": "c", "type": "cortex.classify", "name": "Classify",
+                  "inputs": { "message": { "value": { "subject": " ", "text": "" } } }, "credentials": { "device": "{{{credential}}}" } },
+                { "id": "k", "type": "cortex.keep", "name": "Keep",
+                  "inputs": { "account": { "value": "me@example.test" } }, "credentials": { "device": "{{{credential}}}" } }
+              ],
+              "connections": [
+                { "id": "c1", "from": { "node": "t", "port": "fired" }, "to": { "node": "c", "port": "trigger" } },
+                { "id": "c2", "from": { "node": "c", "port": "classified" }, "to": { "node": "k", "port": "message" } }
+              ]
+            }
+            """));
+
+        Assert.True(run.Status == RunStatus.Succeeded, run.Error?.Message + string.Join("; ", run.Nodes.Values.Select(n => n.Error?.Message)));
+        Assert.Equal(NodeRunStatus.Succeeded, run.Nodes["c"].Status);
+        Assert.Equal(0, run.Nodes["c"].OutputCounts!.GetValueOrDefault("classified"));
+        Assert.Equal(NodeRunStatus.Skipped, run.Nodes["k"].Status);
+        Assert.Empty(cortex.Seen); // Cortex isn't asked about nothing
+    }
+
+    [PluginsRepositoryFact]
     public async Task Ask_waits_for_the_owner_and_goes_on_to_yes()
     {
         await PluginWait.LoadedAsync(nodegraph.Service, "cortex");
